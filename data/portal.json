@@ -170,7 +170,25 @@
       "source": "https://github.com/wooly99/geng-academic-fraud-detector"
     }
   ],
-  "radar": [],
+  "radar": [
+    {
+      "platform": "X",
+      "title": "Follow 系列研究项目引发履历讨论",
+      "author": "paperpaper (@paperpaper886)",
+      "publishedAt": "2026-12-31T12:50:00+08:00",
+      "summary": "发帖人整理了 Follow 系列视频生成项目的发表时间线，并提到部分个人页面无法访问。页面状态不能说明论文内容是否存在问题。",
+      "points": [
+        "帖子列举了 Follow-Your-Pose 等项目及公开研究经历。",
+        "关于个人页面变化的说法来自发帖人，仍需独立核对。"
+      ],
+      "tags": [
+        "人物履历",
+        "圈内热议"
+      ],
+      "url": "https://x.com/paperpaper886/status/2138498011579994221",
+      "id": "x-2138498011579994221"
+    }
+  ],
   "programs": [
     {
       "序号": 1,
