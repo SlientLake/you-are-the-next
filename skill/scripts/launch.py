@@ -1,5 +1,6 @@
 """Run from any CWD. Cold uv setup, scanning and review stay outside the host shell timeout."""
 
+import argparse
 import json
 import os
 import shutil
@@ -76,5 +77,40 @@ def launch(folder, args):
         raise
 
 
+def main(argv):
+    # The child is started only after the parent creates the job directory.
+    if argv[:1] == ["_run"]:
+        if len(argv) < 3 or not (Path(argv[1]) / "status.json").is_file():
+            raise SystemExit("内部任务缺少启动记录，请使用 start 创建任务。")
+        launch(Path(argv[1]).resolve(), ["_run", *argv[2:]])
+        return
+
+    parser = argparse.ArgumentParser(
+        description="You Are The Next · 后台任务启动器",
+        epilog="示例：python3 launch.py start job-1 programs   /   python3 launch.py status job-1",
+    )
+    actions = parser.add_subparsers(dest="action", required=True)
+    start = actions.add_parser("start", help="新建任务并立即返回进程与状态文件位置")
+    start.add_argument("folder", type=Path, metavar="JOB", help="尚未使用的任务目录")
+    start.add_argument("command", choices=("programs", "roster", "search", "scan",
+                                           "batch", "worker", "report", "issues", "claim"))
+    start.add_argument("options", nargs=argparse.REMAINDER, help="原样传给该子命令的参数")
+    status = actions.add_parser("status", help="读取已有任务的 status.json")
+    status.add_argument("folder", type=Path, metavar="JOB", help="启动时指定的任务目录")
+    args = parser.parse_args(argv)
+    folder = args.folder.resolve()
+    try:
+        if args.action == "status":
+            if not (folder / "status.json").is_file():
+                parser.error("没有找到该任务的 status.json，请检查 JOB 目录。")
+            launch(folder, ["status"])
+        else:
+            launch(folder, ["start", args.command, *args.options])
+    except FileExistsError:
+        parser.error("任务目录已存在。查询进度请用 status，新任务请换一个目录。")
+    except OSError as exc:
+        parser.error(f"任务目录或启动环境不可用：{exc.strerror}")
+
+
 if __name__ == "__main__":
-    launch(Path(sys.argv[2]).resolve(), [sys.argv[1], *sys.argv[3:]])
+    main(sys.argv[1:])

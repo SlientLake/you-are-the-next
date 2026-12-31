@@ -13,7 +13,7 @@ description: 查站内论文与证据、提交核查请求，或检索论文并�
 
 Antigravity、Zcode、Kimi、Codex 均从当前加载的 SKILL.md 获取所在目录的绝对路径，记为 SKILL_DIR。所有输入、输出路径均相对于用户的工作目录或使用绝对路径。无需切换目录。按[命令与数据](references/commands.md)选择 uv 自动装依赖或已配好依赖的 Python。每个对象和每次启动用独立目录。下文的启动命令在 POSIX Shell 中使用已设好的 "$SKILL_DIR"，Windows PowerShell 使用同名变量并可将 python3 换成 py -3。
 
-用 `python3 "$SKILL_DIR/scripts/launch.py" status JOB` 查询状态，将 JOB 换成本次启动目录。每次只查一次，不在 Shell 内循环等待。首次安装也在后台运行。exited 仅表示命令正常退出。只读需要的输出字段，长 JSON 按工作键筛选，失败看 JOB/run.log。
+用 `python3 "$SKILL_DIR/scripts/launch.py" --help` 查看用法，`start --help` 查看可用命令。用 `python3 "$SKILL_DIR/scripts/launch.py" status JOB` 查询状态，将 JOB 换成本次启动目录。每次只查一次，不在 Shell 内循环等待。首次安装也在后台运行。exited 仅表示命令正常退出。只读需要的输出字段，长 JSON 按工作键筛选，失败看 JOB/run.log。
 
 ## A 查站内
 
