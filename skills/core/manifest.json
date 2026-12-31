@@ -1,0 +1,13 @@
+{
+  "id": "core",
+  "name": "指挥台",
+  "description": "检索、身份消歧、版本对齐、证据与报告",
+  "version": "1.3.0",
+  "category": "core",
+  "author": "SlientLake",
+  "license": "NOASSERTION",
+  "tags": [
+    "必装"
+  ],
+  "icon": "icon.svg"
+}

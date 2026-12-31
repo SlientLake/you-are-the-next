@@ -1,0 +1,375 @@
+"""You Are The Next — CLI for local analysis, co-building, queue workers and seed data."""
+
+import argparse
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+from urllib.parse import quote
+
+import community
+from client import Site
+from core import (
+    FIELDS,
+    as_list,
+    find_program,
+    now,
+    programs,
+    query,
+    read,
+    roster,
+    save,
+    uid,
+    uniq,
+    variants,
+    window,
+)
+from resolve import discover
+from sources import Fetch
+
+
+def run_agent(command, root):
+    target = root / "reviews.json"
+    subprocess.run(
+        [
+            *shlex.split(command),
+            str((root / "review.json").resolve()),
+            str(target.resolve()),
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
+    )
+    return read(target)
+
+
+def build(data, root, args, seed=()):
+    from review import inspect_paper
+
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    q = query(data)
+    original = {k: q.get(k) for k in FIELDS}
+    start = now()
+    clock = time.monotonic()
+    fetch = Fetch(root, args.sources, args.timeout)
+    discovery_path = root / "discovery.json"
+    if args.reviews and discovery_path.exists():
+        saved = read(discovery_path)
+        if saved["input"] != original:
+            raise ValueError("核查稿与此目录上次输入不一致")
+        q.update(saved["resolved"])
+        c, candidates, works, uncertain = [
+            saved[k] for k in ("person", "candidates", "works", "uncertain")
+        ]
+        fetch.log = saved["requests"]
+    else:
+        c, candidates, works, uncertain = discover(fetch, q, seed, limit=args.limit)
+        save(
+            discovery_path,
+            {
+                "input": original,
+                "resolved": {
+                    k: q.get(k)
+                    for k in (
+                        *FIELDS,
+                        "ror",
+                        "school",
+                        "sourceUrls",
+                        "sourceConfidence",
+                    )
+                },
+                "person": c,
+                "candidates": candidates,
+                "works": works,
+                "uncertain": uncertain,
+                "requests": fetch.log,
+            },
+        )
+    save(
+        root / "identity.json",
+        {
+            "variants": variants(q["personName"]),
+            "window": window(q),
+            "authorChoices": q.get("authorChoices"),
+            "selected": c,
+            "candidates": candidates,
+            "excluded": uncertain,
+        },
+    )
+    program = find_program(q.get("programId") or q.get("program"))
+    if not q.get("paper") and works:
+        q["paper"] = works[0]["title"]
+    person = {k: v for k, v in c.items() if k not in ("source",)}
+    person.update(
+        name=q.get("personName"),
+        school=q.get("school") or "",
+        nameVariants=uniq(variants(q["personName"]) + as_list(q.get("nameVariants"))),
+        memberships=[
+            {
+                "programId": q.get("programId") or program.get("id"),
+                "program": q["program"],
+                "time": q["time"],
+                "sourceUrls": q.get("sourceUrls") or [],
+                "sourceConfidence": q.get("sourceConfidence"),
+            }
+        ],
+    )
+    for k in ("department", "advisor", "degree", "ror"):
+        if q.get(k):
+            person[k] = q[k]
+    reviews = read(args.reviews) if args.reviews else {}
+
+    def inspect(reviews):
+        steps = []
+        tasks = {}
+        for paper in works:
+            k, logs, template = inspect_paper(
+                fetch, paper, root, reviews, args.ref_limit
+            )
+            steps.extend(logs)
+            if not paper["report"]["color"]:
+                tasks[k] = template
+            save(root / "review.json", tasks)
+            save(root / "steps.json", steps)
+        return steps, tasks
+
+    steps, tasks = inspect(reviews)
+    if tasks and args.agent_command and not args.reviews:
+        reviews = run_agent(args.agent_command, root)
+        steps, tasks = inspect(reviews)
+    if not works:
+        save(root / "review.json", {})
+        save(root / "steps.json", [])
+    summary = Counter(p["report"]["color"] for p in works)
+    colors = {k: summary[k] for k in ("green", "yellow", "red")}
+    models = uniq(r.get("modelName") for r in reviews.values())
+    contributor = {
+        "userId": args.user_id,
+        "modelName": args.model or ", ".join(models) or None,
+    }
+    status = (
+        "complete"
+        if works and not tasks
+        else "pending_review"
+        if works
+        else "unresolved"
+    )
+    log = dict(
+        startedAt=start,
+        finishedAt=now(),
+        elapsedMs=round(1000 * (time.monotonic() - clock)),
+        **contributor,
+        steps=steps,
+        papersScanned=sum(colors.values()),
+        status=status,
+        requests=fetch.log,
+        sourceCoverage=sorted({r["source"] for r in fetch.log if r["status"] == "ok"}),
+        summary=colors,
+        excludedCount=len(uncertain),
+        limit=args.limit,
+    )
+    payload = {
+        "input": original,
+        "result": {k: q.get(k) for k in FIELDS},
+        "person": person,
+        "program": program,
+        "panorama": {"total": len(works), "summary": colors, "papers": works, "excluded": [
+            {k: p.get(k) for k in ("title", "year", "links", "attributionStatus", "reason")}
+            for p in uncertain
+        ]},
+        "scanLog": log,
+    }
+    if args.mode == "co-build":
+        payload["contributor"] = contributor
+    save(root / "result.json", payload)
+    return payload
+
+
+def complete(payload):
+    return payload["scanLog"]["status"] == "complete" and all(
+        payload["result"].get(k) for k in FIELDS
+    )
+
+
+def worker(args, site, seed):
+    directory = Path(args.output)
+    job_path = directory / "job.json"
+    if args.reviews and job_path.exists():
+        job = read(job_path)
+    else:
+        if job_path.exists():
+            raise ValueError("此目录已有领取任务，请使用 --reviews 或另选目录")
+        job = site.call("POST", "jobs/claim", json={}).get("job")
+        if not job:
+            return {"job": None}
+        save(job_path, job)
+    request_id = job["requestId"]
+    try:
+        result = build(job, directory, args, seed)
+        if result["scanLog"]["status"] == "unresolved":
+            raise ValueError("暂时无法确认身份或获取符合条件的论文")
+        if not complete(result):
+            return {
+                "requestId": request_id,
+                "status": "pending_review",
+                "review": str(directory / "review.json"),
+            }
+        receipt = site.upload(result, directory, request_id, job.get("leaseId"))
+        job_path.replace(directory / "completed-job.json")
+        return receipt
+    except Exception:
+        site.call(
+            "POST", "jobs/" + quote(str(request_id), safe="") + "/release", json={"leaseId": job.get("leaseId")}
+        )
+        job_path.replace(directory / "released-job.json")
+        raise
+
+
+def parser():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="command", required=True)
+    for name in ("programs", "roster", "search", "scan", "batch", "worker", "report", "issues", "claim"):
+        cmd = sub.add_parser(name)
+        if name not in ("programs", "worker", "issues", "claim"):
+            cmd.add_argument(
+                "--input", required=True, help="JSON 文件路径，- 读取 stdin"
+            )
+        cmd.add_argument(
+            "--output",
+            required=name in ("scan", "batch", "worker"),
+            help="扫描结果目录，其他命令为 JSON 文件",
+        )
+        if name == "programs":
+            cmd.add_argument("--filter")
+        if name in ("search", "scan", "worker", "report"):
+            cmd.add_argument("--base-url", default=os.getenv("YATN_BASE_URL", "https://you-are-the-next.vercel.app"))
+        if name in ("report", "issues", "claim", "scan"):
+            cmd.add_argument("--repo", default=os.getenv("GITHUB_REPO", "SlientLake/you-are-the-next"))
+        if name in ("claim", "scan"):
+            cmd.add_argument("--issue", type=int, required=name == "claim")
+        if name == "search":
+            cmd.add_argument("--mode", choices=["offline", "co-build"], help=argparse.SUPPRESS)
+        if name == "scan":
+            cmd.add_argument("--mode", choices=["offline", "co-build"], required=True)
+        else:
+            cmd.set_defaults(mode="offline")
+        if name in ("scan", "batch", "worker"):
+            cmd.add_argument("--roster", help="经 roster 整理的名单文件")
+            cmd.add_argument("--limit", type=int, help="只检查前 N 篇，默认所有")
+            cmd.add_argument("--ref-limit", type=int, help="调试时限制引用检索条数")
+            cmd.add_argument("--sources", help="逗号分隔的来源，留空启用所有已配置来源")
+            cmd.add_argument("--timeout", default=15, type=float)
+            cmd.add_argument("--user-id", default=os.getenv("YATN_USER_ID"))
+            cmd.add_argument("--model", default=os.getenv("YATN_MODEL"))
+            cmd.add_argument("--agent-command", default=os.getenv("YATN_AGENT_COMMAND"))
+            cmd.add_argument("--reviews", help="当前 Agent 完成的核查 JSON")
+        if name == "worker":
+            cmd.add_argument(
+                "--poll", type=float, help="每隔指定秒数轮询，默认仅领取一次"
+            )
+    return p
+
+
+def main(args):
+    name = args.command
+    data = (
+        (json.load(sys.stdin) if args.input == "-" else read(args.input))
+        if hasattr(args, "input")
+        else None
+    )
+    seed = roster(read(args.roster)) if getattr(args, "roster", None) else []
+    if name == "programs":
+        rows = programs()
+        out = [
+            r
+            for r in rows
+            if not args.filter
+            or args.filter.casefold() in json.dumps(r, ensure_ascii=False).casefold()
+        ]
+    elif name == "roster":
+        out = roster(data)
+    elif name == "search":
+        out = Site(args.base_url).lookup(data)
+    elif name == "report":
+        out = community.report(Site(args.base_url), data, args.repo)
+    elif name == "issues":
+        rows = community.api(community.repository(args.repo) + "/issues?state=open&per_page=100")
+        out = [{k: row[k] for k in ("number","title","html_url")}
+               for row in rows if not row.get("pull_request") and row["title"].startswith("[report-request]")]
+    elif name == "claim":
+        out = community.claim(args.repo, args.issue)
+    elif name == "worker":
+        site = Site(args.base_url, os.getenv("WORKER_TOKEN"))
+        while True:
+            out = worker(args, site, seed)
+            if not args.poll or out.get("status") == "pending_review":
+                return out
+            print(json.dumps(out, ensure_ascii=False), flush=True)
+            if "job" in out and out.get("job") is None:
+                time.sleep(args.poll)
+    elif name == "scan":
+        payload = build(data, args.output, args, seed)
+        if args.mode == "co-build" and complete(payload):
+            if not payload["contributor"]["modelName"]:
+                raise ValueError("共建请填写实际模型名称，报告已保存到本地")
+            receipt = community.submit(payload, args.output, args.repo, args.issue or data.get("issue"))
+            return dict(payload, receipt=receipt)
+        return payload
+    elif name == "batch":
+        out = []
+        errors = []
+        root = Path(args.output)
+        for row in roster(data):
+            folder = root / uid(json.dumps(row, ensure_ascii=False, sort_keys=True))
+            try:
+                result = build(row, folder, args, seed)
+                if result["panorama"]["total"]:
+                    out.append(result)
+                else:
+                    errors.append({"folder": folder.name, "status": "unresolved"})
+            except (
+                OSError,
+                ValueError,
+                RuntimeError,
+                KeyError,
+                TypeError,
+                subprocess.SubprocessError,
+            ) as exc:
+                errors.append(
+                    {
+                        "folder": folder.name,
+                        "error": type(exc).__name__,
+                        "reason": str(exc)[:300],
+                    }
+                )
+            save(root / "results.json", out)
+            save(root / "errors.json", errors)
+        return {"results": len(out), "errors": len(errors), "directory": str(root)}
+    if args.output:
+        save(args.output, out)
+    return out
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(main(parser().parse_args()), ensure_ascii=False))
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as exc:
+        print(
+            json.dumps(
+                {"error": type(exc).__name__, "detail": str(exc)[:500]},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        sys.exit(1)

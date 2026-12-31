@@ -1,0 +1,22 @@
+name: Community
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: trusted
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: proposed
+          fetch-depth: 0
+          persist-credentials: false
+      - working-directory: proposed
+        run: python3 -I ../trusted/contracts/check.py check

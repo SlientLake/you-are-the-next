@@ -1,0 +1,14 @@
+{
+  "id": "geng",
+  "name": "耿同学的 SKILL",
+  "description": "wooly99 致敬耿同学的独立工具，原仓 README 标注 MIT。",
+  "version": "1.3.0",
+  "category": "external",
+  "author": "wooly99",
+  "license": "MIT",
+  "tags": [
+    "外部精选"
+  ],
+  "icon": "icon.svg",
+  "source": "https://github.com/wooly99/geng-academic-fraud-detector"
+}

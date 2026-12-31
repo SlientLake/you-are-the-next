@@ -1,0 +1,76 @@
+[
+  {
+    "name": "张霁",
+    "school": "华中科技大学",
+    "department": "武汉光电国家研究中心",
+    "degree": "博士",
+    "programId": "p022",
+    "program": "华为天才少年",
+    "year": 2020,
+    "sources": [
+      {
+        "url": "https://znonline.wut.edu.cn/info/1002/953331.htm",
+        "origin": "武昌理工学院校友报道",
+        "kind": "authority"
+      },
+      {
+        "url": "https://wnlo.hust.edu.cn/info/1381/5543.htm",
+        "origin": "长江日报采访",
+        "kind": "authority"
+      }
+    ],
+    "personName": "张霁",
+    "time": "2020",
+    "sourceUrls": [
+      "https://znonline.wut.edu.cn/info/1002/953331.htm",
+      "https://wnlo.hust.edu.cn/info/1381/5543.htm"
+    ],
+    "sourceConfidence": "A",
+    "independentSources": 2,
+    "sourceEvidence": {
+      "武昌理工学院校友报道": [
+        "authority"
+      ],
+      "长江日报采访": [
+        "authority"
+      ]
+    }
+  },
+  {
+    "name": "姚婷",
+    "school": "华中科技大学",
+    "department": "武汉光电国家研究中心",
+    "degree": "博士",
+    "programId": "p022",
+    "program": "华为天才少年",
+    "year": 2020,
+    "sources": [
+      {
+        "url": "https://wnlo.hust.edu.cn/gdzx/info/1262/7409.htm",
+        "origin": "武汉光电国家研究中心人物专访",
+        "kind": "authority"
+      },
+      {
+        "url": "https://wnlo.hust.edu.cn/info/1381/5543.htm",
+        "origin": "长江日报采访",
+        "kind": "authority"
+      }
+    ],
+    "personName": "姚婷",
+    "time": "2020",
+    "sourceUrls": [
+      "https://wnlo.hust.edu.cn/gdzx/info/1262/7409.htm",
+      "https://wnlo.hust.edu.cn/info/1381/5543.htm"
+    ],
+    "sourceConfidence": "A",
+    "independentSources": 2,
+    "sourceEvidence": {
+      "武汉光电国家研究中心人物专访": [
+        "authority"
+      ],
+      "长江日报采访": [
+        "authority"
+      ]
+    }
+  }
+]

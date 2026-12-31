@@ -1,2 +1,20 @@
-# you-are-the-next
-You Are The Next · 论文核查、公开数据与 Agent Skill 社区
+# You Are The Next
+
+[论文核查站](https://you-are-the-next.vercel.app) · [获取本地 Skill](you-are-the-next.zip) · [武器目录](skills/) · [参与核查](skill/SKILL.md)
+
+这个仓库保存公开的论文索引、核查材料与可选工具。网站和本仓独立发布，核查结果须经维护者复核合并后才进入共建统计。颜色仅说明具体版本中可复核的问题程度，不判断作者动机。对结论有异议时请提供原始版本、页码和可重复的计算过程。
+
+- [站内初始数据](data/seed.json)按研究人员组织。[证据图](data/evidence/)在本仓以 data 为路径起点。同一论文可在多人的列表中出现。
+- [招聘计划线索](data/recruitment.json)只记录公开报道的计划归属，尚未对应到具体论文。[68 行调研表](pipeline/programs.json)包含待核信息。
+- [热点雷达](radar/README.md)收录公开讨论的摘要和原帖链接，内容属于线索。
+- [武器投稿](skills/README.md)通过独立 PR 上传静态指南、清单和图标。外部工具的署名与许可见各自来源。
+
+## 使用与共建
+
+解压安装包，按 [Skill 使用说明](skill/SKILL.md) 配置 Python 环境。也可克隆本仓后运行以下命令生成选配包。
+
+```sh
+python3 pipeline/package.py --skills core,citations,figures,tables,formula,code --output you-are-the-next.zip
+```
+
+离线扫描可联网检索文献，报告与日志留在本地。主动共建须通过 gh 登录。扫描工具会准备一份仅含公开记录的 PR，路径为 data/submissions/随机目录/result.json 和同目录 evidence/ 下的 PNG。请先核对来源和图中内容，绝不要把联系方式、私有反馈、访问令牌或工作目录加入 Issue 或 PR。公开 PR 从创建时即对外可见。提交校验检查六步记录、PDF 版本哈希的一致性、截图文件摘要、页码和重复报告。维护者仍须核对原件、归属与方法。若发现已有报告需要勘误，请先提 Issue 并附原文定位。

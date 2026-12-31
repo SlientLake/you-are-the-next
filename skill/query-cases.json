@@ -1,0 +1,129 @@
+[
+  {
+    "id": "SK-0000",
+    "input": {},
+    "valid": false
+  },
+  {
+    "id": "SK-0001",
+    "input": {
+      "paper": "合成测试论文甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-0010",
+    "input": {
+      "time": "2026"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-0011",
+    "input": {
+      "time": "2026",
+      "paper": "合成测试论文甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-0100",
+    "input": {
+      "program": "模拟奖学金甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-0101",
+    "input": {
+      "program": "模拟奖学金甲",
+      "paper": "合成测试论文甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-0110",
+    "input": {
+      "program": "模拟奖学金甲",
+      "time": "2026"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-0111",
+    "input": {
+      "program": "模拟奖学金甲",
+      "time": "2026",
+      "paper": "合成测试论文甲"
+    },
+    "valid": true
+  },
+  {
+    "id": "SK-1000",
+    "input": {
+      "personName": "测试作者甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-1001",
+    "input": {
+      "personName": "测试作者甲",
+      "paper": "合成测试论文甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-1010",
+    "input": {
+      "personName": "测试作者甲",
+      "time": "2026"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-1011",
+    "input": {
+      "personName": "测试作者甲",
+      "time": "2026",
+      "paper": "合成测试论文甲"
+    },
+    "valid": true
+  },
+  {
+    "id": "SK-1100",
+    "input": {
+      "personName": "测试作者甲",
+      "program": "模拟奖学金甲"
+    },
+    "valid": false
+  },
+  {
+    "id": "SK-1101",
+    "input": {
+      "personName": "测试作者甲",
+      "program": "模拟奖学金甲",
+      "paper": "合成测试论文甲"
+    },
+    "valid": true
+  },
+  {
+    "id": "SK-1110",
+    "input": {
+      "personName": "测试作者甲",
+      "program": "模拟奖学金甲",
+      "time": "2026"
+    },
+    "valid": true
+  },
+  {
+    "id": "SK-1111",
+    "input": {
+      "personName": "测试作者甲",
+      "program": "模拟奖学金甲",
+      "time": "2026",
+      "paper": "合成测试论文甲"
+    },
+    "valid": true
+  }
+]
