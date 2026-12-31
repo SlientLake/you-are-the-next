@@ -1,0 +1,633 @@
+{
+  "input": {
+    "personName": "李雅文",
+    "program": "CCF-腾讯犀牛鸟基金",
+    "time": "2026",
+    "paper": "Beyond Metadata: CAPRA for Hidden Subgroup Analysis under Missing Metadata in Medical Imaging"
+  },
+  "result": {
+    "personName": "李雅文",
+    "program": "CCF-腾讯犀牛鸟基金",
+    "time": "2026",
+    "paper": "Beyond Metadata: CAPRA for Hidden Subgroup Analysis under Missing Metadata in Medical Imaging"
+  },
+  "person": {
+    "name": "李雅文",
+    "school": "北京邮电大学",
+    "sourceUrls": [
+      "https://www.ccf.org.cn/Collaboration/Enterprise_Fund/News/tx/2026-07-31/919351.shtml",
+      "https://dblp.org/pid/30/4774-1"
+    ],
+    "memberships": [
+      {
+        "program": "CCF-腾讯犀牛鸟基金",
+        "programId": "p004",
+        "time": "2026",
+        "sourceUrls": [
+          "https://www.ccf.org.cn/Collaboration/Enterprise_Fund/News/tx/2026-07-31/919351.shtml",
+          "https://dblp.org/pid/30/4774-1"
+        ]
+      },
+      {
+        "program": "CCF-淘天集团科技袋基金",
+        "programId": "p015",
+        "time": "2026",
+        "sourceUrls": [
+          "https://www.ccf.org.cn/Collaboration/Enterprise_Fund/News/almm/2026-05-28/897781.shtml"
+        ]
+      },
+      {
+        "program": "CCF-百度松果基金",
+        "programId": "p028",
+        "time": "2026",
+        "sourceUrls": [
+          "https://www.ccf.org.cn/Collaboration/Enterprise_Fund/News/bd/2026-10-13/939659.shtml"
+        ]
+      }
+    ],
+    "nameVariants": [
+      "Yawen Li"
+    ],
+    "dblpPid": "30/4774-1",
+    "orcid": "0000-0003-2662-3444"
+  },
+  "contributor": {
+    "userId": "SlientLake",
+    "modelName": "GPT-6"
+  },
+  "panorama": {
+    "total": 1,
+    "papers": [
+      {
+        "title": "Beyond Metadata: CAPRA for Hidden Subgroup Analysis under Missing Metadata in Medical Imaging",
+        "authors": [
+          "Yawen Li",
+          "Yan Li",
+          "Zhe Xue",
+          "Yingxia Shao",
+          "Meiyu Liang",
+          "Guanhua Ye"
+        ],
+        "doi": "10.48550/arxiv.2607.09102",
+        "arxivId": "2607.09102",
+        "dblpKey": "journals/corr/abs-2607-09102",
+        "year": 2026,
+        "venue": "CoRR",
+        "venueType": "arxiv",
+        "links": {
+          "dblp": "https://dblp.org/rec/journals/corr/abs-2607-09102",
+          "original": "https://doi.org/10.48550/arXiv.2607.09102",
+          "arxiv": "https://arxiv.org/abs/2607.09102"
+        },
+        "versions": [
+          {
+            "title": "Beyond Metadata: CAPRA for Hidden Subgroup Analysis under Missing Metadata in Medical Imaging",
+            "source": "dblp",
+            "doi": "10.48550/arxiv.2607.09102",
+            "arxivId": "2607.09102",
+            "dblpKey": "journals/corr/abs-2607-09102",
+            "venue": "CoRR",
+            "year": 2026,
+            "links": {
+              "dblp": "https://dblp.org/rec/journals/corr/abs-2607-09102",
+              "original": "https://doi.org/10.48550/arXiv.2607.09102"
+            }
+          }
+        ],
+        "attributionStatus": "confirmed",
+        "report": {
+          "color": "green",
+          "minorNotes": [
+            {
+              "type": "预印本模板",
+              "description": "首页带有 ACM DOI 占位符和样例会议页眉，核查以 arXiv:2607.09102v1 为准。",
+              "reason": "版式占位信息不能作为正式发表依据，不改变结果比较。"
+            },
+            {
+              "type": "指标口径",
+              "description": "表 3 的 True metadata 行给出 NMI 1.00 和小于 1 的 Purity。建议补充两项指标的映射规则、计算对象及精度。",
+              "reason": "尚无原始分组数据可判断这两项是否基于同一标签映射，未见其改变表 1 或表 2 的主要排序。"
+            }
+          ],
+          "issues": [],
+          "status": "completed",
+          "checkedAt": "2026-12-31T18:18:00.390+08:00",
+          "partialRefs": 59,
+          "referencesTotal": 59,
+          "modelName": "GPT-6",
+          "execution": "静态核查，独立执行表 1 的 30 项区间复算并核对原 PDF 图 1–4。未运行作者模型。",
+          "pdfVersion": "2607.09102v1",
+          "pdfHash": "76871baa3c5d1bbd074623a85e82f94e11bee194a960214a51483835316b2150"
+        },
+        "bibliographicVerified": false,
+        "paperId": "686c29fbdb709dc1c89d"
+      }
+    ],
+    "summary": {
+      "green": 1,
+      "yellow": 0,
+      "red": 0
+    }
+  },
+  "scanLog": {
+    "startedAt": "2026-12-31T18:16:16.461+08:00",
+    "finishedAt": "2026-12-31T18:18:00.390+08:00",
+    "elapsedMs": null,
+    "steps": [
+      {
+        "step": "metadata_fetch",
+        "paperId": "686c29fbdb709dc1c89d",
+        "status": "ok",
+        "at": "2026-12-31T18:16:16.486+08:00",
+        "sources": [
+          "arxiv",
+          "dblp"
+        ],
+        "pdf": {
+          "pdfHash": "76871baa3c5d1bbd074623a85e82f94e11bee194a960214a51483835316b2150",
+          "pdfVersion": "2607.09102v1",
+          "sourceUrl": "https://arxiv.org/pdf/2607.09102v1",
+          "pageCount": 10
+        },
+        "error": null,
+        "venueType": "arxiv",
+        "retracted": null,
+        "updates": []
+      },
+      {
+        "step": "pdf_parse",
+        "paperId": "686c29fbdb709dc1c89d",
+        "status": "ok",
+        "at": "2026-12-31T18:16:21.542+08:00",
+        "grobid": "disabled",
+        "error": null
+      },
+      {
+        "step": "rule_check",
+        "paperId": "686c29fbdb709dc1c89d",
+        "status": "partial",
+        "at": "2026-12-31T18:16:34.766+08:00",
+        "references": [
+          {
+            "reference": "Marcus A Badgeley, John R Zech, Luke Oakden-Rayner, Benjamin S Glicksberg, Manway Liu, William Gale, Michael V McConnell, Bethany Percha, Thomas M Snyder, and Joel T Dudley. 2019. Deep learning predicts hip fracture using confounding patient and healthcare variables. NPJ digital medicine 2, 1 (2019),",
+            "sources": [
+              "crossref"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Shruthi Bannur, Stephanie Hyland, Qianchu Liu, Fernando Perez-Garcia, Maximilian Ilse, Daniel C Castro, Benedikt Boecking, Harshita Sharma, Kenza Bouzid, Anja Thieme, et al. 2023. Learning to exploit temporal structure for biomedical vision-language processing. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition. 15016–15027.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Alceu Bissoto, Trung-Dung Hoang, Tim Flühmann, Susu Sun, Christian F Baumgartner, and Lisa M Koch. 2025. Subgroup Performance Analysis in Hidden Stratifications. In International Conference on Medical Image Computing and Computer-Assisted Intervention. Springer, 594–603.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Rwiddhi Chakraborty, Adrian Sletten, and Michael C Kampffmeyer. 2024. Exmap: Leveraging explainability heatmaps for unsupervised group robustness to spurious correlations. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition. 12017–12026.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Jiawei Du, Jia Guo, Weihang Zhang, Shengzhu Yang, Hanruo Liu, Huiqi Li, and Ningli Wang. 2024. Ret-clip: A retinal image foundation model pre-trained with clinical diagnostic reports. In International conference on medical image computing and computer-assisted intervention. Springer, 709–719.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Grant Duffy, Shoa L Clarke, Matthew Christensen, Bryan He, Neal Yuan, Susan Cheng, and David Ouyang. 2022. Confounders mediate AI prediction of demographics in medical imaging. NPJ digital medicine 5, 1 (2022), 188.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Sabri Eyuboglu, Maya Varma, Khaled Saab, Jean-Benoit Delbrouck, Christopher Lee-Messer, Jared Dunnmon, James Zou, and Christopher Ré. 2022. Domino: Discovering systematic errors with cross-modal embeddings. arXiv preprint arXiv:2203.14960 (2022).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Maria Galanty, Dieuwertje Luitse, Sijm H Noteboom, Philip Croon, Alexander P Vlaar, Thomas Poell, Clara I Sanchez, Tobias Blanke, and Ivana Išgum. 2024. Assessing the documentation of publicly available medical image and signal datasets and their impact on bias using the BEAMRAD tool. Scientific Reports 14, 1 (2024), 31846.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Ben Glocker, Charles Jones, Mélanie Bernhardt, and Stefan Winzeck. 2023. Algorithmic encoding of protected characteristics in chest X-ray disease detection models. EBioMedicine 89 (2023).",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Chuan Guo, Geoff Pleiss, Yu Sun, and Kilian Q Weinberger. 2017. On calibration of modern neural networks. In International conference on machine learning. PMLR, 1321–1330.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Shih-Cheng Huang, Liyue Shen, Matthew P Lungren, and Serena Yeung. 2021. Gloria: A multimodal global-local representation learning framework for labelefficient medical image recognition. In Proceedings of the IEEE/CVF international conference on computer vision. 3942–3951.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Cuiying Huo, Di Jin, Yawen Li, Dongxiao He, Yu-Bin Yang, and Lingfei Wu. 2023. T2-gnn: Graph neural networks for graphs with incomplete features and structure via teacher-student distillation. In Proceedings of the AAAI Conference on Artificial Intelligence, Vol. 37. 4339–4346.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Jeremy Irvin, Pranav Rajpurkar, Michael Ko, Yifan Yu, Silviana Ciurea-Ilcus, Chris Chute, Henrik Marklund, Behzad Haghgoo, Robyn Ball, Katie Shpanskaya, et al. 2019. Chexpert: A large chest radiograph dataset with uncertainty labels and expert comparison. In Proceedings of the AAAI conference on artificial intelligence, Vol. 33. 590–597.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Saad M Khan, Xiaoxuan Liu, Siddharth Nath, Edward Korot, Livia Faes, Siegfried K Wagner, Pearse A Keane, Neil J Sebire, Matthew J Burton, and Alastair K Denniston. 2021. A global review of publicly available datasets for ophthalmological imaging: barriers to access, usability, and generalisability. The Lancet Digital Health 3, 1 (2021), e51–e66.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Polina Kirichenko, Pavel Izmailov, and Andrew Gordon Wilson. 2022. Last layer re-training is sufficient for robustness to spurious correlations. arXiv preprint arXiv:2204.02937 (2022).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Lisa M Koch, Christian F Baumgartner, and Philipp Berens. 2024. Distribution shift detection for the postmarket surveillance of medical AI algorithms: a retrospective simulation study. NPJ Digital Medicine 7, 1 (2024), 120.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Lisa M Koch, Christian M Schürch, Arthur Gretton, and Philipp Berens. 2022. Hidden in plain sight: Subgroup shifts escape OOD detection. In Medical Imaging with Deep Learning.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Pang Wei Koh, Thao Nguyen, Yew Siang Tang, Stephen Mussmann, Emma Pierson, Been Kim, and Percy Liang. 2020. Concept bottleneck models. In International conference on machine learning. PMLR, 5338–5348.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Amar Kumar, Anita Kriz, Barak Pertzov, and Tal Arbel. 2025. Leveraging VisionLanguage Foundation Models to Reveal Hidden Image-Attribute Relationships in Medical Imaging. In Proceedings of the Computer Vision and Pattern Recognition Conference. 4840–4845.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Tyler LaBonte, Vidya Muthukumar, and Abhishek Kumar. 2023. Towards lastlayer retraining for group robustness with fewer annotations. Advances in Neural Information Processing Systems 36 (2023), 11552–11579.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Lin Li, Yingmin Jia, Junping Du, and Shiying Yuan. 2008. Robust L2–L∞control for uncertain singular systems with time-varying delay. Progress in Natural science 18, 8 (2008), 1015–1021.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Wenling Li, Yingmin Jia, Junping Du, and Fashan Yu. 2013. Gaussian mixture PHD filter for multi-sensor multi-target tracking with registration errors. Signal Processing 93, 1 (2013), 86–99.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Yawen Li, Wenling Li, and Zhe Xue. 2022. Federated learning with stochastic quantization. International Journal of Intelligent Systems 37, 12 (2022), 11600– 11621.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Yawen Li, Liu Yang, Bohan Yang, Ning Wang, and Tian Wu. 2019. Application of interpretable machine learning models for the intelligent decision. Neurocomputing 333 (2019), 273–283.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Hu Linmei, Tianchi Yang, Chuan Shi, Houye Ji, and Xiaoli Li. 2019. Heterogeneous graph attention networks for semi-supervised short text classification. In Proceedings of the 2019 conference on empirical methods in natural language processing and the 9th international joint conference on natural language processing (EMNLP-IJCNLP). 4821–4830.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Evan Z Liu, Behzad Haghgoo, Annie S Chen, Aditi Raghunathan, Pang Wei Koh, Shiori Sagawa, Percy Liang, and Chelsea Finn. 2021. Just train twice: Improving group robustness without training group information. In International Conference on Machine Learning. PMLR, 6781–6792.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "William Lotter. 2024. Acquisition parameters influence AI recognition of race in chest x-rays and mitigating these factors reduces underdiagnosis bias. Nature communications 15, 1 (2024), 7465.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Yan Luo, Min Shi, Muhammad Osama Khan, Muhammad Muneeb Afzal, Hao Huang, Shuaihang Yuan, Yu Tian, Luo Song, Ava Kouhana, Tobias Elze, et al. 2024. Fairclip: Harnessing fairness in vision-language learning. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition. 12289–12301.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Luis Filipe Nakayama, Mariana Goncalves, L Zago Ribeiro, Helen Santos, Daniel Ferraz, Fernando Malerbi, Leo Anthony Celi, and Caio Regatieri. 2023. A Brazilian multilabel ophthalmological dataset (BRSET). PhysioNet 13026 (2023), 2.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Luis Filipe Nakayama, L Zago Ribeiro, D Restrepo, et al. 2024. mBRSET, a mobile Brazilian retinal dataset. PhysioNet https://doi. org/10.13026/QXPD-1Y65 (2024).",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Junhyun Nam, Hyuntak Cha, Sungsoo Ahn, Jaeho Lee, and Jinwoo Shin. 2020. Learning from failure: De-biasing classifier from biased classifier. Advances in Neural Information Processing Systems 33 (2020), 20673–20684.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Luke Oakden-Rayner, Jared Dunnmon, Gustavo Carneiro, and Christopher Ré. 2020. Hidden stratification causes clinically meaningful failures in machine learning for medical imaging. In Proceedings of the ACM conference on health, inference, and learning. 151–159.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Vincent Olesen, Nina Weng, Aasa Feragen, and Eike Petersen. 2024. Slicing through bias: explaining performance gaps in medical image analysis using slice discovery methods. In MICCAI Workshop on Fairness of AI in Medical Imaging. Springer, 3–13.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Shilong Ou, Zhe Xue, Yawen Li, Meiyu Liang, Yuanqiang Cai, and Junjiang Wu. 2024. View-category interactive sharing transformer for incomplete multi-view multi-label learning. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition. 27467–27476.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "H Yi Paul, Tae Kyung Kim, Eliot Siegel, and Noushin Yahyavi-Firouz-Abadi. 2022. Demographic reporting in publicly available chest radiograph data sets: opportunities for mitigating sex and racial disparities in deep learning models. Journal of the American College of Radiology 19, 1 (2022), 192–200.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Rui Qiao, Zhaoxuan Wu, Jingtan Wang, Pang Wei Koh, and Bryan Kian Hsiang Low. 2025. Group-robust sample reweighting for subpopulation shifts via influence functions. arXiv preprint arXiv:2503.07315 (2025).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Shikai Qiu, Andres Potapczynski, Pavel Izmailov, and Andrew Gordon Wilson. 2023. Simple and fast group robustness by automatic feature reweighting. In International Conference on Machine Learning. PMLR, 28448–28467.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "María Agustina Ricci Lara, Rodrigo Echeveste, and Enzo Ferrante. 2022. Addressing fairness in artificial intelligence for medical imaging. nature communications 13, 1 (2022), 4581.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Tim GJ Rudner, Ya Shi Zhang, Andrew Gordon Wilson, and Julia Kempe. 2024. Mind the gap: Improving robustness to subpopulation shifts with group-aware priors. In International Conference on Artificial Intelligence and Statistics. PMLR, 127–135.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Shiori Sagawa, Pang Wei Koh, Tatsunori B Hashimoto, and Percy Liang. 2019. Distributionally robust neural networks for group shifts: On the importance of regularization for worst-case generalization. arXiv preprint arXiv:1911.08731 (2019).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Jarrel Seah, Cyril Tang, Quinlan D Buchlak, Michael Robert Milne, Xavier Holt, Hassan Ahmad, John Lambert, Nazanin Esmaili, Luke Oakden-Rayner, Peter Brotchie, et al. 2021. Do comprehensive deep learning algorithms suffer from hidden stratification? A retrospective study on pneumothorax detection in chest radiography. BMJ open 11, 12 (2021), e053024.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Laleh Seyyed-Kalantari, Haoran Zhang, Matthew BA McDermott, Irene Y Chen, and Marzyeh Ghassemi. 2021. Underdiagnosis bias of artificial intelligence algorithms applied to chest radiographs in under-served patient populations. Conference’17, July 2017, Washington, DC, USA Yawen Li, Yan Li, Zhe Xue, Yingxia Shao, Meiyu Liang, Guanhua Ye* Nature medicine 27, 12 (2021), 2176–2182.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Danli Shi, Weiyi Zhang, Jiancheng Yang, Siyu Huang, Xiaolan Chen, Pusheng Xu, Kai Jin, Shan Lin, Jin Wei, Mayinuer Yusufu, et al. 2025. A multimodal visual–language foundation model for computational ophthalmology. npj digital medicine 8, 1 (2025), 381.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Julio Silva-Rodriguez, Hadi Chakor, Riadh Kobbi, Jose Dolz, and Ismail Ben Ayed. 2025. A foundation language-image model of the retina (flair): Encoding expert knowledge in text supervision. Medical Image Analysis 99 (2025), 103357.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Nimit Sohoni, Jared Dunnmon, Geoffrey Angus, Albert Gu, and Christopher Ré. 2020. No subclass left behind: Fine-grained robustness in coarse-grained classification problems. Advances in Neural Information Processing Systems 33 (2020), 19339–19352.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Weimin Tan, Qiaoling Wei, Zhen Xing, Hao Fu, Hongyu Kong, Yi Lu, Bo Yan, and Chen Zhao. 2024. Fairer AI in ophthalmology via implicit fairness learning for mitigating sexism and ageism. Nature communications 15, 1 (2024), 4750.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Minh Nguyen Nhat To, Paul F RWilson, Viet Nguyen, Mohamed Harmanani, Michael Cooper, Fahimeh Fooladgar, Purang Abolmaesumi, Parvin Mousavi, and Rahul G Krishnan. 2025. Diverse Prototypical Ensembles Improve Robustness to Subpopulation Shift. arXiv preprint arXiv:2505.23027 (2025).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Christopher J Tosh and Daniel Hsu. 2022. Simple and near-optimal algorithms for hidden stratification and multi-group learning. In International Conference on Machine Learning. PMLR, 21633–21657.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Philipp Tschandl, Cliff Rosendahl, and Harald Kittler. 2018. The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions. Scientific data 5, 1 (2018), 180161.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Zifeng Wang, Zhenbang Wu, Dinesh Agarwal, and Jimeng Sun. 2022. Medclip: Contrastive learning from unpaired medical images and text. In Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing. 3876–3887.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Shitao Xiao, Zheng Liu, Yingxia Shao, and Zhao Cao. 2022. RetroMAE: Pretraining retrieval-oriented language models via masked auto-encoder. In Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing. 538–548.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Liang Xu, Junping Du, and Qingping Li. 2013. Image fusion based on nonsubsampled contourlet transform and saliency-motivated pulse coupled neural networks. Mathematical Problems in Engineering 2013, 1 (2013), 135182.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Zikang Xu, Jun Li, Qingsong Yao, Han Li, Mingyue Zhao, and S Kevin Zhou. 2024. Addressing fairness issues in deep learning-based medical image analysis: a systematic review. npj Digital Medicine 7, 1 (2024), 286.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Yuzhe Yang, Yujia Liu, Xin Liu, Avanti Gulhane, Domenico Mastrodicasa, Wei Wu, Edward J Wang, Dushyant Sahani, and Shwetak Patel. 2025. Demographic bias of expert-level vision-language foundation models in medical imaging. Science Advances 11, 13 (2025), eadq0305.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Yuzhe Yang, Haoran Zhang, Judy W Gichoya, Dina Katabi, and Marzyeh Ghassemi. 2024. The limits of fair medical imaging AI in real-world generalization. Nature medicine 30, 10 (2024), 2838–2848.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "John R Zech, Marcus A Badgeley, Manway Liu, Anthony B Costa, Joseph J Titano, and Eric Karl Oermann. 2018. Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study. PLoS medicine 15, 11 (2018), e1002683.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Kai Zhang, Rong Zhou, Eashan Adhikarla, Zhiling Yan, Yixin Liu, Jun Yu, Zhengliang Liu, Xun Chen, Brian D Davison, Hui Ren, et al. 2024. A generalist vision–language foundation model for diverse biomedical tasks. Nature medicine 30, 11 (2024), 3129–3141.",
+            "sources": [],
+            "status": "unresolved"
+          },
+          {
+            "reference": "Sheng Zhang, Yanbo Xu, Naoto Usuyama, Hanwen Xu, Jaspreet Bagga, Robert Tinn, Sam Preston, Rajesh Rao, Mu Wei, Naveen Valluri, et al. 2023. Biomedclip: a multimodal biomedical foundation model pretrained from fifteen million scientific image-text pairs. arXiv preprint arXiv:2303.00915 (2023).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          },
+          {
+            "reference": "Yongshuo Zong, Yongxin Yang, and Timothy Hospedales. 2022. MEDFAIR: benchmarking fairness for medical imaging. arXiv preprint arXiv:2210.01725 (2022).",
+            "sources": [
+              "arxiv"
+            ],
+            "status": "single_source"
+          }
+        ],
+        "referencesMs": 13225,
+        "partialRefs": 59,
+        "referencesTotal": 59,
+        "findings": [
+          {
+            "type": "image_reuse",
+            "page": 3,
+            "bbox": [
+              361.2198791503906,
+              96.36329650878906,
+              418.03900146484375,
+              154.67095947265625
+            ],
+            "related": {
+              "page": 3,
+              "bbox": [
+                122.13299560546875,
+                96.36329650878906,
+                178.95211791992188,
+                154.67095947265625
+              ]
+            }
+          }
+        ],
+        "code": []
+      },
+      {
+        "step": "llm_deep_review",
+        "paperId": "686c29fbdb709dc1c89d",
+        "status": "ok",
+        "at": "2026-12-31T18:18:00.390+08:00",
+        "stages": [],
+        "reason": null,
+        "model": "GPT-6",
+        "checks": {
+          "formula": "核对第 3–4 页式 (7)–(11)。若混淆矩阵的行已归一、温度为正且混合系数在 [0,1] 内，式 (7) 仍为概率向量。词表大于 1 时式 (8) 由熵界得分在 [0,1] 内。式 (9) 含稳定项，权重之和为 S/(S+ε)。式 (10) 分母非零时批内权重均值为 1，式 (11) 为相应加权均值。",
+          "codeAlignment": "文内未找到可用代码仓。算法 1 第 19–20 行和 §4.3 均先按验证集 BA 保留候选，再按校准组的最差轴指标选优。作者声明外部 mBRSET 不用于校准或调参，未取得实际样本划分或训练日志。",
+          "consistency": "第 5 页表 1 的 30 个差值逐格按显示精度复算均相容。15 组比较中 WGA 14 组提高、BA 11 组提高，DFR 在 CheXpert 的下降在正文有说明。表 2 外部 BA 和 Macro-F1 提高 2.3 和 8.2 个百分点，内部两项均低于 anchor，符合所述排序逆转。表 3 的 CheXpert 一致率例外已披露。表 4 四组 WGA 方向一致。图 1 重复出现相同示例图，依流程图上下文是输入及对应令牌表示。图 2–4 对照标注与趋势，未按原始散点或训练记录复现。",
+          "citationReview": "原文编号 1–59，批查 8 条单源匹配，未达到双源的 59 条保留缺口。题录可见 [10] 校准、[26] JTT 及 [49] HAM10000 与正文引用主题一致。未逐项核实被引内容。",
+          "execution": "静态核查，独立执行表 1 的 30 项区间复算并核对原 PDF 图 1–4。未运行作者模型。"
+        }
+      },
+      {
+        "step": "grade_and_evidence",
+        "paperId": "686c29fbdb709dc1c89d",
+        "status": "ok",
+        "at": "2026-12-31T18:18:00.390+08:00",
+        "color": "green",
+        "issues": 0,
+        "minorNotes": [
+          {
+            "type": "预印本模板",
+            "description": "首页带有 ACM DOI 占位符和样例会议页眉，核查以 arXiv:2607.09102v1 为准。",
+            "reason": "版式占位信息不能作为正式发表依据，不改变结果比较。"
+          },
+          {
+            "type": "指标口径",
+            "description": "表 3 的 True metadata 行给出 NMI 1.00 和小于 1 的 Purity。建议补充两项指标的映射规则、计算对象及精度。",
+            "reason": "尚无原始分组数据可判断这两项是否基于同一标签映射，未见其改变表 1 或表 2 的主要排序。"
+          }
+        ]
+      },
+      {
+        "step": "local_output",
+        "paperId": "686c29fbdb709dc1c89d",
+        "status": "ok",
+        "at": "2026-12-31T18:18:00.390+08:00",
+        "reportStatus": "completed"
+      }
+    ],
+    "requests": [
+      {
+        "source": "openalex",
+        "url": "https://api.openalex.org/works/https://doi.org/10.48550/arxiv.2607.09102?select=id%2Creferenced_works",
+        "startedAt": "2026-12-31T18:16:21.543+08:00",
+        "http": 200,
+        "status": "ok",
+        "bytes": 2618,
+        "sha256": "4f8014b3907a09794997b0890d0d9e70dfa4425bcba1cd5e7cd67f4625950eb9",
+        "elapsedMs": 1497
+      },
+      {
+        "source": "semantic_scholar",
+        "url": "https://api.semanticscholar.org/graph/v1/paper/batch?fields=title%2CexternalIds%2Creferences.title%2Creferences.externalIds",
+        "startedAt": "2026-12-31T18:16:21.545+08:00",
+        "method": "POST",
+        "batchSize": 9,
+        "batchKey": "b6097b168f6f966255b0",
+        "http": 429,
+        "status": "failed",
+        "error": "HTTPError",
+        "elapsedMs": 1950
+      },
+      {
+        "source": "openalex",
+        "url": "https://api.openalex.org/works?filter=openalex%3AW2034363849%7CW2059762505%7CW2089825858%7CW2626967530%7CW2794825826%7CW2811374795%7CW2900210626%7CW2904183610%7CW2907508577%7CW2970398671%7CW2975035192%7CW2991497298%7CW3089653673%7CW3098528040%7CW3100350094%7CW3118471355%7CW3166510965%7CW3201906559%7CW4200191097%7CW4200299061%7CW4205869058%7CW4221146508%7CW4224920305%7CW4225982714%7CW4290033826%7CW4294225672%7CW4302307280%7CW4312140771%7CW4320516369%7CW4321483875%7CW4381572942%7CW4382239927%7CW4385572770%7CW4385573131%7CW4386075916%7CW4392929717%7CW4396780322%7CW4399342999%7CW4400126525%7CW4401397240%7CW4402024809%7CW4402727129%7CW4402753927%7CW4402754151%7CW4403015917%7CW4403351851%7CW4403510073%7CW4403650311%7CW4405669265%7CW4405896967&select=id%2Ctitle%2Cdoi&per_page=50",
+        "startedAt": "2026-12-31T18:16:23.041+08:00",
+        "http": 429,
+        "status": "failed",
+        "error": "HTTPError",
+        "elapsedMs": 2255
+      },
+      {
+        "source": "arxiv",
+        "url": "https://export.arxiv.org/api/query?id_list=2203.14960%2C2204.02937%2C2503.07315%2C1911.08731%2C2505.23027%2C2303.00915%2C2210.01725&max_results=7",
+        "startedAt": "2026-12-31T18:16:25.305+08:00",
+        "http": 200,
+        "status": "ok",
+        "bytes": 19224,
+        "sha256": "9a6d0de77e534022517ac8d83182e9452c84e397ca7f7d43f6f552e3b7599694",
+        "elapsedMs": 1698
+      },
+      {
+        "source": "crossref",
+        "url": "https://api.crossref.org/works/10.13026/qxpd-1y65",
+        "startedAt": "2026-12-31T18:16:25.307+08:00",
+        "http": 404,
+        "status": "failed",
+        "error": "HTTPError",
+        "elapsedMs": 1698
+      },
+      {
+        "source": "crossref",
+        "url": "https://api.crossref.org/works?query.bibliographic=Marcus+A+Badgeley%2C+John+R+Zech%2C+Luke+Oakden-Rayner%2C+Benjamin+S+Glicksberg%2C+Manway+Liu%2C+William+Gale%2C+Michael+V+McConnell%2C+Bethany+Percha%2C+Thomas+M+Snyder%2C+and+Joel+T+Dudley.+2019.+Deep+learning+predicts+hip+fracture+using+confounding+patient+and+healthcare+variables.+NPJ+digital+medicine+2%2C+1+%282019%29%2C&rows=2",
+        "startedAt": "2026-12-31T18:16:27.006+08:00",
+        "http": 200,
+        "status": "ok",
+        "bytes": 36087,
+        "sha256": "73258ffa08bec26a4d7a65276d6b834954df661421f7ef53653050ec346c6ba8",
+        "elapsedMs": 3629
+      },
+      {
+        "source": "crossref",
+        "url": "https://api.crossref.org/works?query.bibliographic=Shruthi+Bannur%2C+Stephanie+Hyland%2C+Qianchu+Liu%2C+Fernando+Perez-Garcia%2C+Maximilian+Ilse%2C+Daniel+C+Castro%2C+Benedikt+Boecking%2C+Harshita+Sharma%2C+Kenza+Bouzid%2C+Anja+Thieme%2C+et+al.+2023.+Learning+to+exploit+temporal+structure+for+biomedical+vision-language+processing.+In+Proceedings+of+the+IEEE%2FCVF+conference+on+computer+vision+and+pattern+recognition.+15016%E2%80%9315027.&rows=2",
+        "startedAt": "2026-12-31T18:16:30.635+08:00",
+        "status": "failed",
+        "error": "ReadTimeout",
+        "elapsedMs": 4129
+      }
+    ],
+    "timingScope": "独立复核未统一计时，排除在八篇固定样本的测速之外",
+    "userId": "SlientLake",
+    "modelName": "GPT-6",
+    "papersScanned": 1,
+    "resultSummary": {
+      "green": 1,
+      "yellow": 0,
+      "red": 0
+    }
+  }
+}
