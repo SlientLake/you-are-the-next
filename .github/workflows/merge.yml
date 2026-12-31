@@ -17,4 +17,4 @@ jobs:
           persist-credentials: false
       - run: python3 -I contracts/check.py merge
         env:
-          YATN_SECRET: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
+          YATN_SECRET: ${{ secrets.YATN_WEBHOOK_SECRET }}
