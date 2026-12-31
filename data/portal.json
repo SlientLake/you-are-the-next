@@ -36,7 +36,8 @@
         "长江日报采访": [
           "authority"
         ]
-      }
+      },
+      "basis": "长江日报采访与本科院校报道确认入选；博士院校、2020 年入职、荷兰研究经历与本人主页一致。HDDse 为主页点名的成果，USENIX 作者单位与其博士院校及阿姆斯特丹大学吻合，导师周可署名。"
     },
     {
       "name": "姚婷",
@@ -73,7 +74,98 @@
         "长江日报采访": [
           "authority"
         ]
-      }
+      },
+      "basis": "研究中心本人专访与长江日报分别采访。研究中心博士论文获奖稿点名 GearDB 及导师万继光。FAST 与 ATC 两篇均有师生署名和华科单位，FAST 文中另有天普大学，与访学经历对应。"
+    },
+    {
+      "name": "史鼎元",
+      "school": "北京航空航天大学",
+      "program": "Top Seed 人才计划",
+      "programId": "p007",
+      "year": 2025,
+      "sources": [
+        {
+          "origin": "www.hufudb.com",
+          "url": "https://www.hufudb.com/alumni-zh.html"
+        },
+        {
+          "origin": "dingyuan-shi.github.io",
+          "url": "https://dingyuan-shi.github.io/"
+        }
+      ],
+      "basis": "研究组校友去向表列 2022–2025 博士及 Top Seed；本人履历注明博士毕业年份和通过 Top Seed 加入字节，按毕业去向年份记。论文在本人清单，导师、北航、署名位置与原文一致。"
+    },
+    {
+      "name": "刘佳恒",
+      "school": "北京航空航天大学",
+      "program": "阿里星",
+      "programId": "p010",
+      "year": 2023,
+      "sources": [
+        {
+          "origin": "is.nju.edu.cn",
+          "url": "https://is.nju.edu.cn/94/a3/c57162a758947/page.htm"
+        },
+        {
+          "origin": "liujiaheng.github.io",
+          "url": "https://liujiaheng.github.io/"
+        }
+      ],
+      "basis": "南京大学专访确认 2023 年博士毕业后入选，个人主页列北航博士及阿里星履历；学校按入选时博士院校。本人发表清单与 ACL 原文题名、阿里单位和时间一致。"
+    },
+    {
+      "name": "孙洋",
+      "school": "哈尔滨工业大学（深圳）",
+      "program": "腾讯青云计划",
+      "programId": "p001",
+      "year": 2026,
+      "sources": [
+        {
+          "origin": "hlt.hitsz.edu.cn",
+          "url": "https://hlt.hitsz.edu.cn/info/1001/1665.htm"
+        },
+        {
+          "origin": "homepage.hit.edu.cn",
+          "url": "https://homepage.hit.edu.cn/xuruifeng"
+        }
+      ],
+      "basis": "哈工大深圳 HLT 团队 2026 年答辩新闻明确入选与去向，导师徐睿峰独立撰写的教学履历亦点名。两份材料来自同校不同作者，年份按毕业去向记。原文单位、作者顺序、论辩分析课题、导师徐睿峰及其余合作者与学校公布会议年份互证。"
+    },
+    {
+      "name": "叶晓青",
+      "school": "中国科学院大学",
+      "program": "AIDU 计划",
+      "programId": "p026",
+      "year": 2019,
+      "sources": [
+        {
+          "origin": "jszy.whu.edu.cn",
+          "url": "https://jszy.whu.edu.cn/yexiaoqing/en/lwcg/1748816/content/71853.htm"
+        },
+        {
+          "origin": "www.80tg.com",
+          "url": "https://www.80tg.com/news/19215.html"
+        }
+      ],
+      "basis": "武汉大学履历、百度视觉讲座介绍、本人学术主页均明确 AIDU；讲座介绍列 2019 年博士毕业并同期加入百度。ECCV 论文与主页逐题匹配，作者单位为百度，论文首页打印 ORCID。"
+    },
+    {
+      "name": "杜嘉晨",
+      "school": "哈尔滨工业大学（深圳）",
+      "program": "技术大咖项目（青云计划前身）",
+      "programId": "p002",
+      "year": 2020,
+      "sources": [
+        {
+          "origin": "hlt.hitsz.edu.cn",
+          "url": "https://hlt.hitsz.edu.cn/info/1001/1354.htm"
+        },
+        {
+          "origin": "homepage.hit.edu.cn",
+          "url": "https://homepage.hit.edu.cn/xuruifeng"
+        }
+      ],
+      "basis": "答辩新闻和导师个人履历分别明确腾讯大咖计划；2020 为博士答辩和毕业去向年份，未断言实际发放 offer 的月份。项目按原表第 2 行单列，不重复记入腾讯青云。论文署名单位与徐睿峰、王轩共同指导信息及对话生成方向一致。"
     }
   ],
   "skills": [

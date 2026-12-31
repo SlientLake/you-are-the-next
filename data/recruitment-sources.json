@@ -1,0 +1,212 @@
+[
+  {
+    "person": {
+      "name": "张霁",
+      "nameVariants": [
+        "Ji Zhang"
+      ],
+      "school": "华中科技大学",
+      "degree": "博士",
+      "advisor": "周可",
+      "sourceUrls": [
+        "https://wnlo.hust.edu.cn/info/1381/5543.htm",
+        "https://znonline.wut.edu.cn/info/1002/953331.htm",
+        "https://jizhang.art/"
+      ],
+      "memberships": [
+        {
+          "programId": "p022",
+          "program": "华为天才少年",
+          "time": "2020",
+          "sourceUrls": [
+            "https://wnlo.hust.edu.cn/info/1381/5543.htm",
+            "https://znonline.wut.edu.cn/info/1002/953331.htm"
+          ],
+          "sourceConfidence": "A"
+        }
+      ],
+      "dblpPid": "86/1953-10",
+      "department": "武汉光电国家研究中心"
+    },
+    "basis": "长江日报采访与本科院校报道确认入选；博士院校、2020 年入职、荷兰研究经历与本人主页一致。HDDse 为主页点名的成果，USENIX 作者单位与其博士院校及阿姆斯特丹大学吻合，导师周可署名。"
+  },
+  {
+    "person": {
+      "name": "姚婷",
+      "nameVariants": [
+        "Ting Yao"
+      ],
+      "school": "华中科技大学",
+      "degree": "博士",
+      "advisor": "万继光",
+      "sourceUrls": [
+        "https://wnlo.hust.edu.cn/gdzx/info/1262/7409.htm",
+        "https://wnlo.hust.edu.cn/info/1381/5543.htm",
+        "https://wnlo.hust.edu.cn/info/1180/10382.htm"
+      ],
+      "memberships": [
+        {
+          "programId": "p022",
+          "program": "华为天才少年",
+          "time": "2020",
+          "sourceUrls": [
+            "https://wnlo.hust.edu.cn/gdzx/info/1262/7409.htm",
+            "https://wnlo.hust.edu.cn/info/1381/5543.htm"
+          ],
+          "sourceConfidence": "A"
+        }
+      ],
+      "department": "武汉光电国家研究中心"
+    },
+    "basis": "研究中心本人专访与长江日报分别采访。研究中心博士论文获奖稿点名 GearDB 及导师万继光。FAST 与 ATC 两篇均有师生署名和华科单位，FAST 文中另有天普大学，与访学经历对应。"
+  },
+  {
+    "person": {
+      "name": "史鼎元",
+      "nameVariants": [
+        "Dingyuan Shi"
+      ],
+      "school": "北京航空航天大学",
+      "degree": "博士",
+      "advisor": "Ke Xu、Yongxin Tong",
+      "sourceUrls": [
+        "https://www.hufudb.com/alumni-zh.html",
+        "https://dingyuan-shi.github.io/",
+        "https://dingyuan-shi.github.io/home.md"
+      ],
+      "memberships": [
+        {
+          "programId": "p007",
+          "program": "Top Seed 人才计划",
+          "time": "2025",
+          "sourceUrls": [
+            "https://www.hufudb.com/alumni-zh.html",
+            "https://dingyuan-shi.github.io/"
+          ],
+          "sourceConfidence": "B"
+        }
+      ],
+      "orcid": "0009-0007-0932-166X",
+      "dblpPid": "225/8725",
+      "department": "计算机学院"
+    },
+    "basis": "研究组校友去向表列 2022–2025 博士及 Top Seed；本人履历注明博士毕业年份和通过 Top Seed 加入字节，按毕业去向年份记。论文在本人清单，导师、北航、署名位置与原文一致。"
+  },
+  {
+    "person": {
+      "name": "刘佳恒",
+      "nameVariants": [
+        "Jiaheng Liu"
+      ],
+      "school": "北京航空航天大学",
+      "degree": "博士",
+      "advisor": "Ke Xu、Dong Xu",
+      "sourceUrls": [
+        "https://is.nju.edu.cn/94/a3/c57162a758947/page.htm",
+        "https://liujiaheng.github.io/",
+        "https://liujiaheng.github.io/pub.html"
+      ],
+      "memberships": [
+        {
+          "programId": "p010",
+          "program": "阿里星",
+          "time": "2023",
+          "sourceUrls": [
+            "https://is.nju.edu.cn/94/a3/c57162a758947/page.htm",
+            "https://liujiaheng.github.io/"
+          ],
+          "sourceConfidence": "B"
+        }
+      ]
+    },
+    "basis": "南京大学专访确认 2023 年博士毕业后入选，个人主页列北航博士及阿里星履历；学校按入选时博士院校。本人发表清单与 ACL 原文题名、阿里单位和时间一致。"
+  },
+  {
+    "person": {
+      "name": "孙洋",
+      "nameVariants": [
+        "Yang Sun"
+      ],
+      "school": "哈尔滨工业大学（深圳）",
+      "degree": "博士",
+      "advisor": "徐睿峰",
+      "sourceUrls": [
+        "https://hlt.hitsz.edu.cn/info/1001/1665.htm",
+        "https://homepage.hit.edu.cn/xuruifeng"
+      ],
+      "memberships": [
+        {
+          "programId": "p001",
+          "program": "腾讯青云计划",
+          "time": "2026",
+          "sourceUrls": [
+            "https://hlt.hitsz.edu.cn/info/1001/1665.htm",
+            "https://homepage.hit.edu.cn/xuruifeng"
+          ],
+          "sourceConfidence": "A"
+        }
+      ]
+    },
+    "basis": "哈工大深圳 HLT 团队 2026 年答辩新闻明确入选与去向，导师徐睿峰独立撰写的教学履历亦点名。两份材料来自同校不同作者，年份按毕业去向记。原文单位、作者顺序、论辩分析课题、导师徐睿峰及其余合作者与学校公布会议年份互证。"
+  },
+  {
+    "person": {
+      "name": "叶晓青",
+      "nameVariants": [
+        "Xiaoqing Ye"
+      ],
+      "school": "中国科学院大学",
+      "degree": "博士",
+      "sourceUrls": [
+        "https://jszy.whu.edu.cn/yexiaoqing/en/lwcg/1748816/content/71853.htm",
+        "https://www.80tg.com/news/19215.html",
+        "https://shuluoshu.github.io/"
+      ],
+      "memberships": [
+        {
+          "programId": "p026",
+          "program": "AIDU 计划",
+          "time": "2019",
+          "sourceUrls": [
+            "https://jszy.whu.edu.cn/yexiaoqing/en/lwcg/1748816/content/71853.htm",
+            "https://www.80tg.com/news/19215.html"
+          ],
+          "sourceConfidence": "B"
+        }
+      ],
+      "orcid": "0000-0003-3268-880X"
+    },
+    "basis": "武汉大学履历、百度视觉讲座介绍、本人学术主页均明确 AIDU；讲座介绍列 2019 年博士毕业并同期加入百度。ECCV 论文与主页逐题匹配，作者单位为百度，论文首页打印 ORCID。"
+  },
+  {
+    "person": {
+      "name": "杜嘉晨",
+      "nameVariants": [
+        "Jiachen Du"
+      ],
+      "school": "哈尔滨工业大学（深圳）",
+      "degree": "博士",
+      "advisor": "徐睿峰、王轩",
+      "sourceUrls": [
+        "https://hlt.hitsz.edu.cn/info/1001/1354.htm",
+        "https://homepage.hit.edu.cn/xuruifeng",
+        "https://hlt.hitsz.edu.cn/tdjs.htm",
+        "https://hlt.hitsz.edu.cn/info/1001/1343.htm"
+      ],
+      "memberships": [
+        {
+          "programId": "p002",
+          "program": "技术大咖项目（青云计划前身）",
+          "time": "2020",
+          "sourceUrls": [
+            "https://hlt.hitsz.edu.cn/info/1001/1354.htm",
+            "https://homepage.hit.edu.cn/xuruifeng"
+          ],
+          "sourceConfidence": "A"
+        }
+      ],
+      "department": "计算机科学与技术学院"
+    },
+    "basis": "答辩新闻和导师个人履历分别明确腾讯大咖计划；2020 为博士答辩和毕业去向年份，未断言实际发放 offer 的月份。项目按原表第 2 行单列，不重复记入腾讯青云。论文署名单位与徐睿峰、王轩共同指导信息及对话生成方向一致。"
+  }
+]
