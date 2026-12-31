@@ -21,13 +21,13 @@ input.json 含 personName、program、time、paper 至少三项，计划与时�
 
 ## B 提报他人
 
-仅在用户选择公开提报时运行。先说明 GitHub Issue 会公开姓名、学校、计划、入选年份、论文名和工单编号。request.json 必填 personName、school、program、year、paperTitles 数组，用户明确同意公开的补充描述放入 publicProblem。旧版 problem、联系方式和图片不会上传，也不得把旧反馈自动改成公开描述。不要在任一公开字段中写入私人信息。
+仅在用户选择公开提报时运行。request.json 只必填 personName 和非空 paperTitles 数组。school、program、year 可各自选填。先说明 GitHub Issue 将公开这些已填写的字段和工单编号。用户明确同意公开的补充描述放入 publicProblem。旧版 problem、联系方式和图片不会上传，也不得把旧反馈自动改成公开描述。不要在任一公开字段中写入私人信息。
 
 运行 `python3 "$SKILL_DIR/scripts/launch.py" start job-report report --input request.json`。站点先查重，已收录则展示个人全景，已建单则返回原 Issue。仅新草稿由本机 gh 复查编号后创建公开 Issue。检查 status、issueNumber 与 issueUrl，草稿或异常不代表提交成功。合并关联 PR 后，结果由 GitHub 在原工单通知，按需订阅该 Issue。
 
 ## C 自扫或认领
 
-1. 若用户选择认领，先用 `python3 "$SKILL_DIR/scripts/launch.py" start job-issues issues` 列出开放工单，再运行 `python3 "$SKILL_DIR/scripts/launch.py" start job-claim claim --issue 123 --output input.json`，此操作会在 GitHub 留下认领评论。自扫直接准备与 A 相同的输入。
+1. 若用户选择认领，先用 `python3 "$SKILL_DIR/scripts/launch.py" start job-issues issues` 列出开放工单，再运行 `python3 "$SKILL_DIR/scripts/launch.py" start job-claim claim --issue 123 --output input.json`，此操作会在 GitHub 留下认领评论。认领资料不全时先根据姓名和论文名核实学校、计划与入选年份，保留工单编号，补齐后再扫描。没有依据时保留待核。自扫直接准备与 A 相同的输入。
 2. 按[来源与消歧](references/sources.md)补名单，必要时用 `python3 "$SKILL_DIR/scripts/launch.py" start job-programs programs --filter 关键词` 查计划。运行 `python3 "$SKILL_DIR/scripts/launch.py" start job-scan scan --mode offline --input input.json --output run`。共建改用 `--mode co-build`，可追加 `--roster roster.json`。核对 run/identity.json 的候选和排除项，不将同名人论文计入成果。
 3. 先读每篇 `run/papers/<工作键>/digest.md`（≤15,000 字节）。从 run/review.json 提取单篇模板，按[完整核查清单](references/review.md)按需查对应页、代码和该篇 steps.json。异常、缺口或无法确认时再深核，逐篇填写 run/reviews.json。论文默认并发 4，最高 4。实测 8 并发容易触发学术接口限流和模型快筛超时，负载较高时可用 --jobs 1 至 3。也可在扫描命令指定 `--agent-command codex` ，也可选 antigravity、zcode 或 kimi，使用本机已登录的 CLI。不得为测试擅自更换账户或付费模型。选装包还需按文末各指南执行相应专项复核。底座保留六步扫描，选配模块细化专项检查；没有充分材料就保持未定级。记录实际模型、版本、静态比对与实际运行情况。
 4. 手工完成核查稿时改用新任务目录 job-grade，复用原输出 run，在扫描命令追加 `--reviews run/reviews.json`。未完成的报告说明具体缺口。共建会上传公开结果、证据与扫描日志，在 run/receipt.json 检查 PR 网址和 pending_merge。仅从认领输入或显式 --issue 关联工单。不得把创建 PR 报作上线。

@@ -19,7 +19,7 @@
 
 [从网站发起提报](https://you-are-the-next.vercel.app/) · [查看待核查工单](https://github.com/SlientLake/you-are-the-next/issues?q=is%3Aissue+is%3Aopen+label%3Areport-request) · [操作说明](contracts/public.md)
 
-提交姓名、学校、计划、年份和至少一篇论文名，网站先查重。新工单到 GitHub 确认发布，也可以通过 Skill 直接提交。核查 PR 合并后，报告汇总与链接会回复到对应 Issue。请通过 GitHub 订阅该讨论。
+只需填写姓名和至少一篇论文名称，学校、项目与入选年份均可选填。网站会先查重。新工单到 GitHub 确认发布，也可以通过 Skill 直接提交。核查 PR 合并后，报告汇总与链接会回复到对应 Issue。请通过 GitHub 订阅该讨论。
 
 ## 使用与共建
 

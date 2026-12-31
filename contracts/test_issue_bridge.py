@@ -24,6 +24,15 @@ class BridgeTests(unittest.TestCase):
         self.comments=[]
         self.calls=[]
 
+    def test_minimal_issue(self):
+        fields = {k:self.fields[k] for k in ("requestId", "personName", "paperTitles")}
+        def parse(d):
+            return bridge.fields_of(dict(self.issue, body=self.issue["body"].replace(json.dumps(self.fields), json.dumps(d))))
+        self.assertEqual(parse(fields), fields)
+        for entry in (dict(fields, personName=" "), dict(fields, paperTitles=[]), dict(fields, email="private")):
+            with self.assertRaises(ValueError):
+                parse(entry)
+
     def api(self, repo, path, data=None, method=None):
         self.assertEqual(repo,"demo/project")
         if path=="issues/18":return self.issue

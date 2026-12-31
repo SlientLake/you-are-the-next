@@ -100,6 +100,8 @@ def issue_input(body):
     public = {}
     for field in FIELDS:
         value = body.get(field)
+        if field != "personName" and (value is None or isinstance(value, str) and not value.strip()):
+            continue
         if field == "year" and type(value) is int:
             value = str(value)
         public[field] = public_text(value)
@@ -224,9 +226,10 @@ def report(site, data, repo):
     expected = dict(public, requestId=rid)
     if "publicProblem" in expected:
         expected["problem"] = expected.pop("publicProblem")
-    title = "[report-request] {personName} · {school} · {program} {year}".format(
-        **public
-    )[:200]
+    plan = " ".join(filter(None, (public.get("program"), public.get("year"))))
+    title = ("[report-request] " + " · ".join(
+        filter(None, (public["personName"], public.get("school"), plan))
+    ))[:200]
     body = reply.get("issueBody")
     if reply.get("issueTitle") != title or parse_issue(body) != expected:
         raise ValueError("站点草稿与本次公开提报字段不一致，已停止发布")
@@ -269,9 +272,9 @@ def claim(repo, number):
         f"{repository(repo)}/issues/{number}/comments",
         {"body": "认领核查，完成后将关联报告 PR。"},
     )
-    return dict(
-        data, issue=number, time=str(data["year"]), paper=data["paperTitles"][0]
-    )
+    if "year" in data:
+        data["time"] = data["year"]
+    return dict(data, issue=number, paper=data["paperTitles"][0])
 
 
 def cleaned(value):
@@ -327,10 +330,17 @@ def submit(payload, directory, repo, number=None, expected_request=None):
             ("program", "program"),
             ("time", "year"),
         ]:
-            if str(payload["result"][field]) != str(issue[source]):
+            if source in issue and str(payload["result"][field]) != str(issue[source]):
                 raise ValueError("扫描结果与工单不匹配")
-        if payload["person"]["school"] != issue["school"]:
+        if "school" in issue and payload["person"]["school"] != issue["school"]:
             raise ValueError("扫描结果学校与工单不匹配")
+        if not all(k in issue for k in FIELDS):
+            def title_key(value):
+                return "".join(unicodedata.normalize("NFKC", value).lower().split())
+            requested = {title_key(title) for title in issue["paperTitles"]}
+            if not any(p.get("report", {}).get("color") and title_key(p["title"]) in requested
+                       for p in payload["panorama"]["papers"]):
+                raise ValueError("核查结果未包含提报论文")
     files = bundle(payload, directory, user, issue and issue["requestId"])
     meta = api(base)
     branch = meta["default_branch"]

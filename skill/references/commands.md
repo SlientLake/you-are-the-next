@@ -40,7 +40,7 @@ python3 "$SKILL_DIR/scripts/launch.py" status job-1
 
 ## 公开提报
 
-以下是合成示例。只在用户已选择公开提报时提交，确保每个字段都适合公开。年份是入选年份。可省略 publicProblem，不要自动转入原有私密说明、联系方式和图片。
+以下是合成示例。只在用户已选择公开提报时提交，确保每个字段都适合公开。只须提供 personName 和至少一篇 paperTitles。school、program、year（入选年份）和 publicProblem 均可独立省略，不要自动转入原有私密说明、联系方式和图片。
 
 ```json
 {

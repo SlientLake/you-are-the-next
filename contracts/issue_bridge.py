@@ -56,9 +56,14 @@ def fields_of(issue):
         require(len(data)==len(pairs), "工单有重复字段")
         return data
     fields = json.loads(match[1], object_pairs_hook=unique)
-    required = {"requestId", "personName", "school", "program", "year", "paperTitles"}
-    require(isinstance(fields, dict) and required <= fields.keys() <= required | {"problem"},
+    required = {"requestId", "personName", "paperTitles"}
+    optional = {"school", "program", "year", "problem"}
+    require(isinstance(fields, dict) and required <= fields.keys() <= required | optional,
             "提报字段不符合公开格式")
+    require(isinstance(fields["personName"], str) and fields["personName"].strip()
+            and isinstance(fields["paperTitles"], list) and fields["paperTitles"]
+            and all(isinstance(t, str) and t.strip() for t in fields["paperTitles"]),
+            "请提供姓名和至少一篇论文名称")
     require(REQUEST.fullmatch(fields["requestId"]), "无效提报编号")
     return fields
 
