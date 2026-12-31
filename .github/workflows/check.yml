@@ -18,5 +18,7 @@ jobs:
           path: proposed
           fetch-depth: 0
           persist-credentials: false
+      - working-directory: trusted
+        run: python3 contracts/test_community.py -v
       - working-directory: proposed
         run: python3 -I ../trusted/contracts/check.py check
