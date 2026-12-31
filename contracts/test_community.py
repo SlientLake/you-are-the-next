@@ -43,8 +43,8 @@ class Community(unittest.TestCase):
         (self.root/'evidence').mkdir()
         (self.root/file).write_bytes(b)
         digest='c'*64
-        shot=dict(pdfHash=digest,page=1,pageCount=2,localPath=file,sourceUrl='https://example.org/paper')
-        issue=dict(severity='major',impactOnConclusion='Changes the ordering',description='example',type='table',resolvable=True,screenshots=[shot])
+        shot=dict(caption='第1页·表1总分',pdfHash=digest,page=1,pageCount=2,localPath=file,sourceUrl='https://example.org/paper')
+        issue=dict(severity='major',impactOnConclusion='Changes the ordering',description='表中三行分数相加为六，合计栏写成了八。',type='数值复算',headline='表中合计多算了两分',summary='三行总分为六，合计栏记为八。',screenshots=[shot])
         paper=dict(title='sample',authors=['Tester'],paperId='test',report=dict(color='yellow',status='completed',pdfHash=digest,issues=[issue]))
         steps=[dict(paperId='test',step=s,pdf=dict(pdfHash=digest)) for s in SIX]
         result=dict(input={'paper':'sample'},result=dict(personName='Tester',paper='sample',program='Test',time='2026'),
@@ -60,6 +60,15 @@ class Community(unittest.TestCase):
             f.write_text(json.dumps(bad))
             with self.assertRaises(ValueError):check_submission(f,set())
         for entry in (dict(impactOnConclusion=''),dict(calculation=dict(operation='mean',values=['1.0','3.0'],reported='2.0'))):
+            altered=issue.copy()
+            issue.update(entry)
+            f.write_text(json.dumps(result))
+            with self.assertRaises(ValueError):check_submission(f,set())
+            issue.clear()
+            issue.update(altered)
+        for entry in (dict(headline=''),dict(type='arithmetic'),dict(summary='过'*37),
+                      dict(screenshots=[shot,shot]),dict(screenshots=[dict(shot,caption='长'*21)]),
+                      dict(screenshots=[dict(shot,caption=issue['description'])])):
             altered=issue.copy()
             issue.update(entry)
             f.write_text(json.dumps(result))

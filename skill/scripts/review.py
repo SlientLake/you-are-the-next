@@ -498,7 +498,109 @@ def locate_row(page, text):
     return choices[0] if len(choices) == 1 else None
 
 
-def screenshot(path, loc, meta, root, caption):
+# Legacy reviews sometimes only carry an English category. Preserve their
+# evidence and grading, but never use a machine key as visible copy.
+LABELS = {
+    "arithmetic": "数值复算",
+    "speedup_arithmetic": "加速倍率",
+    "ablation_arithmetic": "消融实验复算",
+    "payload_accounting": "有效载荷计算",
+    "mean_error": "均值计算",
+    "ratio_error": "倍率计算",
+    "figure_text_inconsistency": "图文对照",
+    "numerical_inconsistency": "数值对照",
+    "experimental_evidence_gap": "实验证据",
+    "evaluation_protocol": "评测规则",
+    "formula_derivation": "公式推导",
+    "citation_mismatch": "引文对应",
+}
+
+
+def clean_text(value):
+    return " ".join(value.split()) if isinstance(value, str) else ""
+
+
+def chinese(value):
+    return bool(re.search(r"[\u4e00-\u9fff]", value)) and not re.search(
+        r"[a-zA-Z]+_[a-zA-Z]+", value
+    )
+
+
+def issue_label(value, default="原文核对"):
+    value = clean_text(value)
+    if chinese(value) and len(value) <= 20:
+        return value
+    return LABELS.get(value.lower(), default)
+
+
+def issue_copy(finding):
+    description = clean_text(finding["description"])
+    if not description:
+        raise ValueError("缺少问题说明")
+    label = issue_label(finding["type"])
+    headline = clean_text(finding.get("headline") or finding.get("title"))
+    summary = clean_text(finding.get("summary"))
+    # A missing short field in a saved draft must not change the grade or
+    # turn a clipped number or incomplete quotation into a new claim.
+    if not chinese(headline) or len(headline) > 36:
+        headline = (
+            label
+            if re.search(r"不符|不一致|错误|缺口|缺失|不成立|矛盾", label)
+            else f"{label}仍需核实"
+        )
+    if not chinese(summary) or len(summary) > 36 or summary.endswith(("...", "…")):
+        first = description.partition("。")[0]
+        if chinese(first) and len(first) < 36 and not first.endswith(("...", "…")):
+            summary = first + "。"
+        else:
+            page = int(finding["screenshots"][0]["page"])
+            summary = f"相关证据见论文第{page}页的红框。"
+    return {
+        "type": label,
+        "headline": headline,
+        "summary": summary,
+        "description": description,
+    }
+
+
+def short_caption(loc, page, description, used):
+    """Keep each caption tied to a verified page, never to the issue prose."""
+    supplied = clean_text(loc.get("caption"))
+    location = clean_text(loc.get("location"))
+    prefix = f"第{page}页"
+    candidates = [supplied]
+    if location and location != description:
+        candidates.append(
+            location if location.startswith(prefix) else f"{prefix} · {location}"
+        )
+        # Preserve an exact source locator when its full explanation is long.
+        locator = re.search(
+            r"第[\d.]+节|附录[A-Z][\d.]*|(?:表|图|式|定理|命题|假设)\s*[(（]?[\dIVX]+(?:\.\d+)*[)）]?",
+            location,
+        )
+        if locator:
+            candidates.append(f"{prefix} · {locator.group()}")
+    if "block" in loc:
+        candidates.append(f"{prefix} · 原文块{loc['block']}")
+    for caption in candidates:
+        if (
+            chinese(caption)
+            and len(caption) <= 20
+            and caption != description
+            and caption not in used
+            and not caption.endswith(("...", "…"))
+        ):
+            return caption
+    # The page was checked against the PDF. Never guess a section or table.
+    number = len(used) + 1
+    while True:
+        caption = f"{prefix} · 红框{number}"
+        if caption not in used and caption != description:
+            return caption
+        number += 1
+
+
+def screenshot(path, loc, meta, root, description="", used_captions=None):
     with fitz.open(path) as doc:
         page_number = int(loc["page"])
         if not 1 <= page_number <= len(doc):
@@ -546,7 +648,7 @@ def screenshot(path, loc, meta, root, caption):
         page=page_number,
         bbox=list(clip),
         targetBox=list(target),
-        caption=loc.get("caption") or caption,
+        caption=short_caption(loc, page_number, description, used_captions or set()),
         location=loc.get("location") or loc.get("text") or str(target),
         detectionTool="PyMuPDF " + str(fitz.__version__),
         createdAt=now(),
@@ -558,7 +660,7 @@ def screen_issue(finding):
     kind = finding["type"]
     description = finding["description"]
     check = finding.get("calculation")
-    note = {"type": kind, "description": description}
+    note = {"type": issue_label(kind, "备注"), "description": description}
     if check:
         bounds = audit(check)
         note.update(calculation=check, bounds=bounds)
@@ -590,7 +692,10 @@ def screen_issue(finding):
     ):
         return dict(note, reason="未说明对核心结论或比较的实质影响")
     if not check and re.search(
-        r"arithmetic|ratio_error|mean_error|均值错误|合计错误|倍率错误|算术", kind, re.I
+        r"arithmetic|ratio_error|mean_error|算术|数值复算|加速倍率|消融实验复算"
+        r"|(?:均值|倍率|合计|加和|降幅|增幅)(?:计算|错误)",
+        kind,
+        re.IGNORECASE,
     ):
         raise ValueError("算术问题缺少带原始显示精度的 calculation")
     return None
@@ -610,6 +715,7 @@ def report_from_agent(review, meta, pdf, root, verified):
     if review["color"] not in ("red", "yellow", "green"):
         raise ValueError("无效报告颜色")
     issues = []
+    used_captions = set()
     notes = []
     for note in review.get("minorNotes") or []:
         if isinstance(note, str):
@@ -618,7 +724,7 @@ def report_from_agent(review, meta, pdf, root, verified):
             raise ValueError("minorNotes 缺少说明")
         notes.append(
             {
-                "type": note.get("type") or "备注",
+                "type": issue_label(note.get("type"), "备注"),
                 "description": note["description"],
                 "reason": note.get("reason") or "不影响核心结论",
             }
@@ -630,23 +736,19 @@ def report_from_agent(review, meta, pdf, root, verified):
         if minor:
             notes.append(minor)
             continue
-        desc = finding["description"]
-        if (
-            type(finding.get("resolvable")) is not bool
-            or finding["resolvable"]
-            and not finding.get("resolution")
-        ):
-            raise ValueError("请标明问题可解决性和解决方式")
-        shots = [
-            screenshot(pdf, item, meta, root, desc)
-            for item in finding.get("screenshots", [])
-        ]
-        if not shots:
+        if not finding.get("screenshots"):
             return pending
+        fields = issue_copy(finding)
+        shots = []
+        for item in finding["screenshots"]:
+            shot = screenshot(
+                pdf, item, meta, root, fields["description"], used_captions
+            )
+            used_captions.add(shot["caption"])
+            shots.append(shot)
         issues.append(
             {
-                "type": finding["type"],
-                "description": desc,
+                **fields,
                 "severity": finding["severity"],
                 "impactOnConclusion": finding["impactOnConclusion"].strip(),
                 **(
@@ -657,8 +759,6 @@ def report_from_agent(review, meta, pdf, root, verified):
                     if finding.get("calculation")
                     else {}
                 ),
-                "resolvable": finding["resolvable"],
-                "resolution": finding.get("resolution"),
                 "screenshots": shots,
             }
         )

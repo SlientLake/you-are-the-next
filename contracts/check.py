@@ -69,8 +69,18 @@ def check_submission(path, protected):
                 computed=audit(issue['calculation'])
                 require(not computed['overlap'],'可由舍入解释的结果不得作为疑点')
                 require(issue.get('bounds',computed)==computed,'请核对原始显示精度及派生区间')
-            require(issue['description'].strip() and issue['type'] and isinstance(issue['resolvable'],bool) and issue['screenshots'],'缺少问题证据')
+            for field,limit in [('type',20),('headline',36),('summary',36)]:
+                value=issue.get(field)
+                require(isinstance(value,str) and re.search('[一-鿿]',value) and len(value)<=limit,
+                        f'请提供中文 {field}，至多 {limit} 字')
+            require(issue['description'].strip() and issue['screenshots'],'缺少问题证据')
+            captions=set()
             for shot in issue['screenshots']:
+                caption=shot.get('caption')
+                require(isinstance(caption,str) and 0<len(caption)<=20 and caption.strip()
+                        and caption.strip()!=issue['description'].strip() and caption.strip() not in captions,
+                        '每张图须有单独的定位图注，至多 20 字')
+                captions.add(caption.strip())
                 require(shot['pdfHash']==digest and 1<=shot['page']<=shot['pageCount'],'页码或截图版本不符')
                 match=re.fullmatch(SHOT,shot['localPath'])
                 require(match and shot['sourceUrl'].startswith('https://'),'截图来源无效')

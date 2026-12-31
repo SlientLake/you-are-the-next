@@ -30,4 +30,4 @@ input.json 含 personName、program、time、paper 至少三项，计划与时�
 3. 先读每篇 `run/papers/<工作键>/digest.md`（≤15,000 字节）。从 run/review.json 提取单篇模板，按[完整核查清单](references/review.md)按需查对应页、代码和该篇 steps.json。异常、缺口或无法确认时再深核，逐篇填写 run/reviews.json。论文默认并发 4，最高 4。实测 8 并发容易触发学术接口限流和模型快筛超时，负载较高时可用 --jobs 1 至 3。也可在扫描命令指定 `--agent-command codex` ，也可选 antigravity、zcode 或 kimi，使用本机已登录的 CLI。不得为测试擅自更换账户或付费模型。选装包还需按文末各指南执行相应专项复核。底座保留六步扫描，选配模块细化专项检查；没有充分材料就保持未定级。记录实际模型、版本、静态比对与实际运行情况。
 4. 手工完成核查稿时改用新任务目录 job-grade，复用原输出 run，在扫描命令追加 `--reviews run/reviews.json`。未完成的报告说明具体缺口。共建会上传公开结果、证据与扫描日志，在 run/receipt.json 检查 PR 网址和 pending_merge。仅从认领输入或显式 --issue 关联工单。不得把创建 PR 报作上线。
 5. 表格计算保留原始小数位并按理论舍入区间筛查。只有能够说明实质影响且有同版证据的 major 或 critical 项才判黄或红。尾差、无关笔误和正常近似写入 minorNotes。
-6. 汇报去重统计、来源链接、逐项证据、页码和可解决性。保留 run/result.json 与扫描记录。
+6. 汇报去重统计、来源链接及逐项核查结果。每项用中文分类 type 和结论先行的 headline，配一句完整摘要 summary（≤36 字）。description 说明数据与结论之间的关系。每张截图独立写明页码、位置与红框内容，caption 不超过 20 字，避免复述正文。保留 run/result.json 与扫描记录。
