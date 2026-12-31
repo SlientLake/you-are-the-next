@@ -8,6 +8,10 @@ on:
         description: Report issue number to reconcile
         required: true
         type: string
+      probe:
+        description: Test the reply on your own designated system integration Issue only
+        type: boolean
+        default: false
 permissions:
   contents: read
   issues: write
