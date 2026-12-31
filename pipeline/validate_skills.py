@@ -39,6 +39,8 @@ def check(folder):
     require(re.fullmatch(r"\d+\.\d+\.\d+", data["version"]), "版本格式错误")
     expected="core" if name=="core" else "official" if name in OFFICIAL else "external" if name=="geng" else "community"
     require(data["category"]==expected,"禁止冒充官方武器")
+    if name in OFFICIAL:
+        require(data["license"]=="MITNC-1.0", "自有模块许可不一致")
     if name=="geng":
         require(data["author"]=="wooly99" and data.get("source")=="https://github.com/wooly99/geng-academic-fraud-detector", name)
     elif "source" in data:

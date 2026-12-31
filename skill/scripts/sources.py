@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 import os
 import re
 import threading
@@ -30,6 +32,24 @@ RATE = {
 }
 LOCKS = {}
 LAST = {}
+PAUSED = {}
+# Share one request limit across paper processes, including nested citation lookups.
+NETWORK_SLOTS = threading.BoundedSemaphore(4)
+
+
+def use_slots(slots):
+    global NETWORK_SLOTS
+    NETWORK_SLOTS = slots
+
+
+def paper_pool(jobs):
+    ctx = multiprocessing.get_context()
+    return ProcessPoolExecutor(
+        max_workers=max(1, min(4, jobs)),
+        mp_context=ctx,
+        initializer=use_slots,
+        initargs=(ctx.BoundedSemaphore(4),),
+    )
 
 
 def eid(s):
@@ -54,14 +74,18 @@ def author_name(name):
     return re.sub(r" \d{4}$", "", str(name or "")).strip()
 
 
-def parallel(items, func, threads=6):
-    with ThreadPoolExecutor(max_workers=threads) as pool:
+def parallel(items, func, threads=4):
+    with ThreadPoolExecutor(max_workers=min(4, threads)) as pool:
         return list(pool.map(func, items))
 
 
 class Fetch:
     def __init__(self, root, sources=None, timeout=15):
-        self.cache = Path(root) / "cache"
+        self.cache = (
+            Path(os.environ["YATN_CACHE_DIR"])
+            if os.getenv("YATN_CACHE_DIR")
+            else Path(root) / "cache"
+        )
         self.cache.mkdir(parents=True, exist_ok=True)
         self.log = []
         self.allowed = set(sources.split(",")) if sources else None
@@ -70,13 +94,17 @@ class Fetch:
     def enabled(self, src):
         return self.allowed is None or src in self.allowed
 
-    def request(self, src, url, params=None, fmt="json"):
+    def request(self, src, url, params=None, fmt="json", *, body=None, deadline=None):
         if not self.enabled(src):
             return None
         params = dict(params or {})
         query = requests.Request("GET", url, params=params).prepare().url
-        key = uid(query + fmt)
+        key = uid(
+            query + fmt + (json.dumps(body, sort_keys=True) if body is not None else "")
+        )
         row = {"source": src, "url": query, "startedAt": now()}
+        if body is not None:
+            row.update(method="POST", batchSize=len(body["ids"]), batchKey=key)
         start = time.monotonic()
         headers = {
             "User-Agent": "you-are-the-next/0.1",
@@ -85,10 +113,16 @@ class Fetch:
         # Credentials are never placed in request logs.
         if src == "dblp":
             params["app"] = "yatn_0.1"
-        if src == "openalex" and os.getenv("OPENALEX_API_KEY"):
-            params["api_key"] = os.environ["OPENALEX_API_KEY"]
-        if src == "semantic_scholar" and os.getenv("S2_API_KEY"):
-            headers["x-api-key"] = os.environ["S2_API_KEY"]
+        if src == "openalex":
+            key_oa = os.getenv("OPENALEX_API_KEY") or os.getenv("OPENALEX_KEY")
+            if key_oa:
+                params["api_key"] = key_oa
+            if os.getenv("CONTACT_EMAIL"):
+                params["mailto"] = os.environ["CONTACT_EMAIL"]
+        if src == "semantic_scholar":
+            key_s2 = os.getenv("S2_API_KEY") or os.getenv("SEMANTIC_SCHOLAR_API_KEY")
+            if key_s2:
+                headers["x-api-key"] = key_s2
         if src == "openreview" and os.getenv("OPENREVIEW_TOKEN"):
             headers["Authorization"] = "Bearer " + os.environ["OPENREVIEW_TOKEN"]
         if src == "crossref" and os.getenv("CONTACT_EMAIL"):
@@ -105,21 +139,59 @@ class Fetch:
             params[param] = os.environ[secret]
         path = self.cache / key
         try:
-            with LOCKS.setdefault(src, threading.Lock()):
+            lock = LOCKS.setdefault(src, threading.Lock())
+            if not lock.acquire(
+                timeout=-1 if deadline is None else max(0, deadline - time.monotonic())
+            ):
+                row.update(status="timeout")
+                return None
+            try:
                 if path.is_file():
                     blob = path.read_bytes()
                     row.update(cached=True)
                 else:
-                    time.sleep(
-                        max(
-                            0, LAST.get(src, 0) + RATE.get(src, 0.12) - time.monotonic()
-                        )
+                    if time.monotonic() < PAUSED.get(src, 0):
+                        row.update(status="backoff")
+                        return None
+                    delay = max(
+                        0, LAST.get(src, 0) + RATE.get(src, 0.12) - time.monotonic()
                     )
+                    timeout = self.timeout
+                    if deadline is not None:
+                        timeout = min(timeout, 4, deadline - time.monotonic() - delay)
+                        if timeout < 0.25:
+                            row.update(status="timeout")
+                            return None
+                    time.sleep(delay)
                     LAST[src] = time.monotonic()
-                    res = requests.get(
-                        url, params=params, headers=headers, timeout=self.timeout
-                    )
+                    kwargs = dict(params=params, headers=headers, timeout=timeout)
+                    if not NETWORK_SLOTS.acquire(
+                        timeout=None
+                        if deadline is None
+                        else max(0, deadline - time.monotonic())
+                    ):
+                        row.update(status="timeout")
+                        return None
+                    try:
+                        if deadline is not None:
+                            remaining = deadline - time.monotonic()
+                            if remaining <= 0:
+                                row.update(status="timeout")
+                                return None
+                            kwargs["timeout"] = min(remaining, timeout)
+                        res = (
+                            requests.get(url, **kwargs)
+                            if body is None
+                            else requests.post(url, json=body, **kwargs)
+                        )
+                    finally:
+                        NETWORK_SLOTS.release()
                     row["http"] = res.status_code
+                    if res.status_code == 429:
+                        retry = res.headers.get("Retry-After", "")
+                        PAUSED[src] = time.monotonic() + (
+                            int(retry) if retry.isdecimal() else 60
+                        )
                     res.raise_for_status()
                     blob = res.content
                 if fmt == "xml":
@@ -133,13 +205,21 @@ class Fetch:
                 else:
                     value = json.loads(blob)
                 if not row.get("cached"):
-                    path.write_bytes(blob)
+                    import tempfile
+
+                    with tempfile.NamedTemporaryFile(
+                        dir=self.cache, delete=False
+                    ) as tmp:
+                        tmp.write(blob)
+                    Path(tmp.name).replace(path)
                 row.update(
                     status="ok",
                     bytes=len(blob),
                     sha256=hashlib.sha256(blob).hexdigest(),
                 )
                 return value
+            finally:
+                lock.release()
         except (OSError, ValueError, ET.ParseError, requests.RequestException) as exc:
             row.update(status="failed", error=type(exc).__name__)
             return None

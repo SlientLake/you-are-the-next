@@ -18,8 +18,9 @@ def package(dest, selected=None):
     if any(rows[k]["category"] == "external" for k in names):
         raise ValueError("外部工具请通过原作者链接单独安装")
     paths = {f"modules/{k}/{path.name}":path for k in names for path in (root/"skills"/k).iterdir()}
+    paths["LICENSE"] = root / "LICENSE"
     paths["references/programs.json"] = root/"pipeline/programs.json"
-    for pattern in ["SKILL.md","requirements.txt","scripts/*.py","references/*.md","query-cases.json","agents/*.yaml"]:
+    for pattern in ["SKILL.md","requirements.txt","scripts/*.py","references/*.md","references/venues.json","query-cases.json","agents/*.yaml"]:
         for p in (root/"skill").glob(pattern):
             paths[p.relative_to(root/"skill").as_posix()]=p
     links="\n".join("- ["+rows[k]["name"]+"](modules/"+k+"/SKILL.md)" for k in sorted(names))

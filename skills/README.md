@@ -10,4 +10,4 @@
 
 ## 外部精选
 
-[耿同学的 SKILL](https://github.com/wooly99/geng-academic-fraud-detector) 由 wooly99 创作并致敬耿同学。依据上游 README 标为 MIT，未见单独 LICENSE 文件。本目录只提供来源说明与本站图标，按上游指引单独安装。官方模块的 NOASSERTION 表示本仓未指明许可。
+[耿同学的 SKILL](https://github.com/wooly99/geng-academic-fraud-detector) 由 wooly99 创作并致敬耿同学。依据上游 README 标为 MIT，未见单独 LICENSE 文件。本目录只提供来源说明与本站图标，按上游指引单独安装。自有模块采用 [MITNC-1.0](../LICENSE)。第三方武器保留上游许可。

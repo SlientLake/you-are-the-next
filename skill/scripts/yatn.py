@@ -12,11 +12,13 @@ from pathlib import Path
 from urllib.parse import quote
 
 import community
+from adapters import PROVIDERS, review_all
 from client import Site
 from core import (
     FIELDS,
     as_list,
     find_program,
+    norm,
     now,
     programs,
     query,
@@ -29,7 +31,7 @@ from core import (
     window,
 )
 from resolve import discover
-from sources import Fetch
+from sources import Fetch, paper_pool
 
 
 def run_agent(command, root):
@@ -46,8 +48,19 @@ def run_agent(command, root):
     return read(target)
 
 
-def build(data, root, args, seed=()):
+def inspect_one(job):
+    # PyMuPDF requires separate processes for parallel document work.
     from review import inspect_paper
+
+    paper, root, reviews, sources, timeout, ref_limit, grobid = job
+    local = Fetch(root, sources, timeout)
+    result = inspect_paper(local, paper, root, reviews, ref_limit, grobid)
+    save(root / result[2]["folder"] / "steps.json", result[1])
+    return paper, result, local.log
+
+
+def build(data, root, args, seed=()):
+    from review import grade_paper
 
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
@@ -123,27 +136,52 @@ def build(data, root, args, seed=()):
             person[k] = q[k]
     reviews = read(args.reviews) if args.reviews else {}
 
-    def inspect(reviews):
-        steps = []
-        tasks = {}
-        for paper in works:
-            k, logs, template = inspect_paper(
-                fetch, paper, root, reviews, args.ref_limit
+    # Only serialize the matching review into each worker, never an entire author's archive.
+    jobs = []
+    for p in works:
+        k = uid(p.get("doi") or p.get("arxivId") or norm(p["title"]))
+        jobs.append(
+            (
+                p,
+                root,
+                {k: reviews[k]} if k in reviews else {},
+                args.sources,
+                args.timeout,
+                args.ref_limit,
+                args.grobid,
             )
-            steps.extend(logs)
-            if not paper["report"]["color"]:
-                tasks[k] = template
-            save(root / "review.json", tasks)
-            save(root / "steps.json", steps)
-        return steps, tasks
-
-    steps, tasks = inspect(reviews)
+        )
+    if len(jobs) > 1 and args.jobs > 1:
+        with paper_pool(args.jobs) as pool:
+            inspected = list(pool.map(inspect_one, jobs))
+    else:
+        inspected = list(map(inspect_one, jobs))
+    steps, tasks = [], {}
+    for i, (paper, (key, logs, template), requests) in enumerate(inspected):
+        works[i] = paper
+        steps.extend(logs)
+        fetch.log.extend(requests)
+        if not paper["report"]["color"]:
+            tasks[key] = template
+    save(root / "review.json", tasks)
+    save(root / "steps.json", steps)
     if tasks and args.agent_command and not args.reviews:
-        reviews = run_agent(args.agent_command, root)
-        steps, tasks = inspect(reviews)
-    if not works:
-        save(root / "review.json", {})
-        save(root / "steps.json", [])
+        if args.agent_command in PROVIDERS:
+            reviews = review_all(
+                tasks, steps, root, args.agent_command, args.jobs, root / "reviews.json"
+            )
+        else:
+            reviews = run_agent(args.agent_command, root)
+        steps = []
+        for paper, (key, logs, template), _ in inspected:
+            logs = logs[:3]
+            grade_paper(paper, root, logs, reviews.get(key) or {})
+            if paper["report"]["color"]:
+                tasks.pop(key, None)
+            steps.extend(logs)
+            save(root / template["folder"] / "steps.json", logs)
+        save(root / "review.json", tasks)
+        save(root / "steps.json", steps)
     summary = Counter(p["report"]["color"] for p in works)
     colors = {k: summary[k] for k in ("green", "yellow", "red")}
     models = uniq(r.get("modelName") for r in reviews.values())
@@ -177,10 +215,18 @@ def build(data, root, args, seed=()):
         "result": {k: q.get(k) for k in FIELDS},
         "person": person,
         "program": program,
-        "panorama": {"total": len(works), "summary": colors, "papers": works, "excluded": [
-            {k: p.get(k) for k in ("title", "year", "links", "attributionStatus", "reason")}
-            for p in uncertain
-        ]},
+        "panorama": {
+            "total": len(works),
+            "summary": colors,
+            "papers": works,
+            "excluded": [
+                {
+                    k: p.get(k)
+                    for k in ("title", "year", "links", "attributionStatus", "reason")
+                }
+                for p in uncertain
+            ],
+        },
         "scanLog": log,
     }
     if args.mode == "co-build":
@@ -223,7 +269,9 @@ def worker(args, site, seed):
         return receipt
     except Exception:
         site.call(
-            "POST", "jobs/" + quote(str(request_id), safe="") + "/release", json={"leaseId": job.get("leaseId")}
+            "POST",
+            "jobs/" + quote(str(request_id), safe="") + "/release",
+            json={"leaseId": job.get("leaseId")},
         )
         job_path.replace(directory / "released-job.json")
         raise
@@ -232,7 +280,17 @@ def worker(args, site, seed):
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("programs", "roster", "search", "scan", "batch", "worker", "report", "issues", "claim"):
+    for name in (
+        "programs",
+        "roster",
+        "search",
+        "scan",
+        "batch",
+        "worker",
+        "report",
+        "issues",
+        "claim",
+    ):
         cmd = sub.add_parser(name)
         if name not in ("programs", "worker", "issues", "claim"):
             cmd.add_argument(
@@ -246,13 +304,23 @@ def parser():
         if name == "programs":
             cmd.add_argument("--filter")
         if name in ("search", "scan", "worker", "report"):
-            cmd.add_argument("--base-url", default=os.getenv("YATN_BASE_URL", "https://you-are-the-next.vercel.app"))
+            cmd.add_argument(
+                "--base-url",
+                default=os.getenv(
+                    "YATN_BASE_URL", "https://you-are-the-next.vercel.app"
+                ),
+            )
         if name in ("report", "issues", "claim", "scan"):
-            cmd.add_argument("--repo", default=os.getenv("GITHUB_REPO", "SlientLake/you-are-the-next"))
+            cmd.add_argument(
+                "--repo",
+                default=os.getenv("GITHUB_REPO", "SlientLake/you-are-the-next"),
+            )
         if name in ("claim", "scan"):
             cmd.add_argument("--issue", type=int, required=name == "claim")
         if name == "search":
-            cmd.add_argument("--mode", choices=["offline", "co-build"], help=argparse.SUPPRESS)
+            cmd.add_argument(
+                "--mode", choices=["offline", "co-build"], help=argparse.SUPPRESS
+            )
         if name == "scan":
             cmd.add_argument("--mode", choices=["offline", "co-build"], required=True)
         else:
@@ -262,6 +330,10 @@ def parser():
             cmd.add_argument("--limit", type=int, help="只检查前 N 篇，默认所有")
             cmd.add_argument("--ref-limit", type=int, help="调试时限制引用检索条数")
             cmd.add_argument("--sources", help="逗号分隔的来源，留空启用所有已配置来源")
+            cmd.add_argument("--jobs", type=int, choices=range(1, 5), default=4)
+            cmd.add_argument(
+                "--grobid", action="store_true", help="显式调用 GROBID_URL"
+            )
             cmd.add_argument("--timeout", default=15, type=float)
             cmd.add_argument("--user-id", default=os.getenv("YATN_USER_ID"))
             cmd.add_argument("--model", default=os.getenv("YATN_MODEL"))
@@ -297,9 +369,15 @@ def main(args):
     elif name == "report":
         out = community.report(Site(args.base_url), data, args.repo)
     elif name == "issues":
-        rows = community.api(community.repository(args.repo) + "/issues?state=open&per_page=100")
-        out = [{k: row[k] for k in ("number","title","html_url")}
-               for row in rows if not row.get("pull_request") and row["title"].startswith("[report-request]")]
+        rows = community.api(
+            community.repository(args.repo) + "/issues?state=open&per_page=100"
+        )
+        out = [
+            {k: row[k] for k in ("number", "title", "html_url")}
+            for row in rows
+            if not row.get("pull_request")
+            and row["title"].startswith("[report-request]")
+        ]
     elif name == "claim":
         out = community.claim(args.repo, args.issue)
     elif name == "worker":
@@ -316,7 +394,9 @@ def main(args):
         if args.mode == "co-build" and complete(payload):
             if not payload["contributor"]["modelName"]:
                 raise ValueError("共建请填写实际模型名称，报告已保存到本地")
-            receipt = community.submit(payload, args.output, args.repo, args.issue or data.get("issue"))
+            receipt = community.submit(
+                payload, args.output, args.repo, args.issue or data.get("issue")
+            )
             return dict(payload, receipt=receipt)
         return payload
     elif name == "batch":
@@ -346,8 +426,8 @@ def main(args):
                         "reason": str(exc)[:300],
                     }
                 )
-            save(root / "results.json", out)
-            save(root / "errors.json", errors)
+        save(root / "results.json", out)
+        save(root / "errors.json", errors)
         return {"results": len(out), "errors": len(errors), "directory": str(root)}
     if args.output:
         save(args.output, out)

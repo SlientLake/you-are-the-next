@@ -9,6 +9,12 @@
 - [热点雷达](radar/README.md)收录公开讨论的摘要和原帖链接，内容属于线索。
 - [武器投稿](skills/README.md)通过独立 PR 上传静态指南、清单和图标。外部工具的署名与许可见各自来源。
 
+## 自有工具许可和核查方法
+
+本仓自有软件与指南适用 [MITNC-1.0](LICENSE)（LicenseRef-MITNC-1.0），[上游固定版本](https://github.com/the-shop/mitnc/tree/main/versions/MITNC-1.0)。论文、截图、第三方数据和独立工具的权利归各自权利人。外部精选通过作者原仓获取，适用其原许可。
+
+使用本机订阅登录态的客户端入口包括 Codex、Antigravity、Kimi 和 ZCode。需先完成对应客户端登录与模型选择。实际支持边界见 [Skill](skill/SKILL.md)。核查最多并行 4 篇。表格先按原始精度复算舍入区间，重大疑点必须说明对排名、比较或核心结论的具体影响。一般备注单列。未核实部分保留缺口。
+
 ## 使用与共建
 
 解压安装包，按 [Skill 使用说明](skill/SKILL.md) 配置 Python 环境。也可克隆本仓后运行以下命令生成选配包。

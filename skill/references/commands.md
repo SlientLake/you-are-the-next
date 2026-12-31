@@ -1,12 +1,18 @@
 # 命令与数据
 
-建议使用 Python 3.11 或更高版本。在技能目录中运行以下命令，示例使用 macOS 或 Linux。
+安装 Python 3.11+ 和 uv，或使用已有完整依赖的 Python 并设置 YATN_USE_PYTHON=1。启动器相对自身定位安装包，使用调用者的工作目录解析用户路径。以下示例中的 SKILL_DIR 由宿主按实际安装路径设置。
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/yatn.py --help
+python3 "$SKILL_DIR/scripts/launch.py" start job-1 scan --input input.json --mode offline --output run --jobs 4
+python3 "$SKILL_DIR/scripts/launch.py" status job-1
 ```
+
+每次启动使用新目录，响应在 job-1/response.json。状态查询立即返回，后台进程被宿主清理时检查进程和日志，不要重复提报或提交 PR。支持持续运行的终端也可用 `uv run --no-project --python ">=3.11" --with-requirements "$SKILL_DIR/requirements.txt" python "$SKILL_DIR/scripts/yatn.py"` 接以下子命令。整篇处理可能超过 30 秒。
+
+- `--jobs 1..4` 控制论文并发，默认值与上限均为 4。实测 8 并发会增加学术接口限流及模型快筛超时。PyMuPDF 默认主解析，`--grobid` 才向 GROBID_URL 发送 PDF。CCF 与 ICORE2026 查包内 venues.json。目录未知留空。
+- 将 job、run 放在内置盘，YATN_CACHE_DIR 和 YATN_TEMP_DIR 可指向本机专用缓存及已创建的临时目录。不同账户、不同私密资料请隔离缓存。uv 缓存可用 UV_CACHE_DIR 设置。
+- 不指定适配器时由宿主读摘要后核对原文。内置 `--agent-command codex`、`antigravity`（可执行文件 agy）、`zcode`、`kimi` 使用各自 CLI 的本地订阅登录。先在该客户端登录、选择允许的模型并验证可用额度。Zcode 沿用本地选中的模型，不要给它设置 YATN_REVIEW_MODEL 或 YATN_FAST_MODEL。也可显式选 `openai`、`gemini` 并配置对应 OPENAI_API_KEY、GEMINI_API_KEY 和 YATN_REVIEW_MODEL。YATN_FAST_MODEL 可指定同一服务的快筛模型。只有用户授权的模型才可接收论文摘录与代码片段，可能产生模型费用。自定义命令仍接收 review.json 与 reviews.json 两个绝对路径。
+- CLI 快筛预算 90 秒，深核 300 秒。HTTP 模式快筛预算 30 秒，深核 240 秒，异常或材料存疑送深核，接口异常保留日志待重试。模型只收到有限摘录，缺原始图表或代码时按需回查。partialRefs 是未达到双源验证的引文数，含未检索项，需结合 referencesTotal、references、请求日志和 citationReview 判断。单源匹配、双源匹配和内容核实分别记录。
 
 输入示例使用合成查询值，需要替换为本次任务的实际信息。
 
@@ -28,4 +34,4 @@ python3 -m venv .venv
 - `worker --output queue --poll 15` 以 WORKER_TOKEN 从站内领取提报。无新任务时按秒等待，省略 --poll 仅尝试一次。收到 pending_review 后由当前 Agent 完成核查，用同一目录追加 `--reviews queue/reviews.json`。正常完成时上传结果、保存回执，网站发信。异常时调用 release 重新排队。可设置 YATN_AGENT_COMMAND，由本机当前 Agent 的适配命令接收两个文件路径（review.json、reviews.json），按逐篇检查表读前者并写后者，自动执行同一流程。未指定适配命令时保留人工会话中的当前 Agent 深核流程。
 - `--sources dblp,semantic_scholar,openalex,arxiv,orcid,crossref,openreview,pdf,github` 限定来源。默认使用所有已配置来源。`--limit` 和 `--ref-limit` 仅用于抽样与调试，抽样结果须标明覆盖范围。每个目录复用已请求的缓存，复查外部最新状态请另开输出目录。
 
-可选连接参数包括 OPENALEX_API_KEY、S2_API_KEY、OPENREVIEW_TOKEN、CONTACT_EMAIL（Crossref 与 Unpaywall）、IEEE_API_KEY、SERPAPI_KEY（配置时会使用该服务）、GROBID_URL（默认 http://127.0.0.1:8070）。站内查询与提报用 YATN_BASE_URL。公开贡献者取 GitHub 身份。扫描报告中的模型名取当前 Agent 实际提供的信息。
+可选连接参数包括 OPENALEX_API_KEY（或 OPENALEX_KEY）、S2_API_KEY（或 SEMANTIC_SCHOLAR_API_KEY）、OPENREVIEW_TOKEN、CONTACT_EMAIL（OpenAlex、Crossref 与 Unpaywall）、IEEE_API_KEY、SERPAPI_KEY（配置时会使用该服务）、GROBID_URL（默认 http://127.0.0.1:8070）。站内查询与提报用 YATN_BASE_URL。公开贡献者取 GitHub 身份。扫描报告中的模型名取当前 Agent 实际提供的信息。

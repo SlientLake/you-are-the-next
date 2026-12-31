@@ -44,7 +44,7 @@ class Community(unittest.TestCase):
         (self.root/file).write_bytes(b)
         digest='c'*64
         shot=dict(pdfHash=digest,page=1,pageCount=2,localPath=file,sourceUrl='https://example.org/paper')
-        issue=dict(description='example',type='table',resolvable=True,screenshots=[shot])
+        issue=dict(severity='major',impactOnConclusion='Changes the ordering',description='example',type='table',resolvable=True,screenshots=[shot])
         paper=dict(title='sample',authors=['Tester'],paperId='test',report=dict(color='yellow',status='completed',pdfHash=digest,issues=[issue]))
         steps=[dict(paperId='test',step=s,pdf=dict(pdfHash=digest)) for s in SIX]
         result=dict(input={'paper':'sample'},result=dict(personName='Tester',paper='sample',program='Test',time='2026'),
@@ -59,6 +59,13 @@ class Community(unittest.TestCase):
         for bad in [dict(result,email='private'),dict(result,scanLog=dict(steps=steps[1:]))]:
             f.write_text(json.dumps(bad))
             with self.assertRaises(ValueError):check_submission(f,set())
+        for entry in (dict(impactOnConclusion=''),dict(calculation=dict(operation='mean',values=['1.0','3.0'],reported='2.0'))):
+            altered=issue.copy()
+            issue.update(entry)
+            f.write_text(json.dumps(result))
+            with self.assertRaises(ValueError):check_submission(f,set())
+            issue.clear()
+            issue.update(altered)
         shot['pdfHash']='d'*64
         f.write_text(json.dumps(result))
         with self.assertRaises(ValueError):check_submission(f,set())

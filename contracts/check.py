@@ -5,6 +5,7 @@ from pathlib import Path
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE))
 from pipeline.validate_skills import validate
+from skill.scripts.intervals import audit
 from radar.collect import catalogue, require
 
 BANNED=re.compile(r'^(?:__proto__|constructor|prototype|email|feedback|problem|password|secret|token|authorization|api_?key|pdfPath|images|imageUrl|evidenceId)$',re.I)
@@ -59,7 +60,15 @@ def check_submission(path, protected):
         require(re.fullmatch('[a-f0-9]{64}',digest) and r['pdfHash']==digest,'PDF 哈希不一致')
         require(r['status']=='completed' and r['color'] in ['green','yellow','red'],'结论无效')
         require(bool(r['issues'])==(r['color']!='green'),'分级和问题不符')
+        if r['issues']:
+            critical = any(i.get('severity')=='critical' for i in r['issues'])
+            require((r['color']=='red')==critical,'分级与实质影响不一致')
         for issue in r['issues']:
+            require(issue.get('severity') in ('major','critical') and isinstance(issue.get('impactOnConclusion'),str) and issue['impactOnConclusion'].strip(),'请说明对比较或结论的实质影响')
+            if issue.get('calculation'):
+                computed=audit(issue['calculation'])
+                require(not computed['overlap'],'可由舍入解释的结果不得作为疑点')
+                require(issue.get('bounds',computed)==computed,'请核对原始显示精度及派生区间')
             require(issue['description'].strip() and issue['type'] and isinstance(issue['resolvable'],bool) and issue['screenshots'],'缺少问题证据')
             for shot in issue['screenshots']:
                 require(shot['pdfHash']==digest and 1<=shot['page']<=shot['pageCount'],'页码或截图版本不符')

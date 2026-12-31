@@ -2,19 +2,24 @@
 
 import hashlib
 import io
-import math
+from fractions import Fraction
+from intervals import audit
 import os
 import re
 import statistics
+import time
+from collections import Counter
 from pathlib import Path
 
 import pymupdf as fitz
 import requests
+from citations import check_refs
 from core import norm, now, save, uid, uniq
 from defusedxml import ElementTree as ET
+from digest import tables_on_page, write_digest
 from PIL import Image, ImageOps
 from resolve import merge_works
-from sources import CR, SS, arxiv, ax_papers, doi, paper_search, parallel
+from sources import paper_search
 from venues import classify
 
 
@@ -129,23 +134,46 @@ def calculations(text):
             r"(?<![\w.-])(\d+(?:\.\d+)?)\s*([+×*/−-])\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)(?![\w.])",
             line,
         ):
-            a, b, shown = map(float, (m[1], m[3], m[4]))
-            truth = {
-                "+": a + b,
-                "-": a - b,
-                "−": a - b,
-                "*": a * b,
-                "×": a * b,
-                "/": a / b if b else None,
+            op = {
+                "+": "sum",
+                "−": "difference",
+                "-": "difference",
+                "*": "product",
+                "×": "product",
+                "/": "ratio",
             }[m[2]]
-            if truth is not None and not math.isclose(
-                truth, shown, rel_tol=1e-5, abs_tol=1e-6
-            ):
-                results.append({"type": "arithmetic", "text": m[0], "computed": truth})
+            # Bare integer equations are exact arithmetic, not rounded table cells.
+            values = [m[1], m[3], m[4]]
+            if all(v.isdigit() for v in values):
+                values = [{"exact": v} for v in values]
+            try:
+                result = audit(
+                    dict(operation=op, values=values[:2], reported=values[2])
+                )
+            except ValueError:
+                continue
+            if not result["overlap"]:
+                a, b = Fraction(m[1]), Fraction(m[3])
+                computed = {
+                    "sum": a + b,
+                    "difference": a - b,
+                    "product": a * b,
+                    "ratio": a / b if b else None,
+                }[op]
+                results.append(
+                    {
+                        "type": "arithmetic",
+                        "text": m[0],
+                        "computed": int(computed)
+                        if computed.denominator == 1
+                        else str(computed),
+                        "bounds": result,
+                    }
+                )
         values = re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])", line)
         if len(values) >= 7:
-            numbers = list(map(float, values))
-            delta = [round(a - b, 6) for a, b in zip(numbers[1:], numbers)]
+            numbers = list(map(Fraction, values))
+            delta = [a - b for a, b in zip(numbers[1:], numbers)]
             if len(set(delta)) == 1 or len(set(numbers)) <= 2:
                 results.append({"type": "regular_series", "text": line[:500]})
     return results
@@ -173,8 +201,79 @@ def split_references(body):
     return [" ".join(r.split()) for r in rows if len(r.strip()) > 12]
 
 
-def parse_pdf(path):
-    tei = grobid(path)
+def layout_references(doc):
+    existing = doc["references"]
+    if doc["grobid"]["status"] == "ok" and any(
+        i["type"] == "biblStruct" for i in doc["grobid"]["items"]
+    ):
+        return existing
+    blocks = []
+    begun = False
+    end = False
+    for page in doc["pages"]:
+        for block in page["blocks"]:
+            text = block["text"].strip()
+            if not begun:
+                marker = re.search(
+                    r"(?im)^(?:(?:[0-9.]+\s+)?(?:bibliographic(?:al)?\s+)?references|bibliography)\s*$",
+                    text,
+                )
+                if not marker:
+                    continue
+                text = text[marker.end() :].strip()
+                begun = True
+            if re.match(r"^(?:[A-Z]\.?\s*\n[A-Z]|[A-Z]\.\d+\s+)", text) or re.match(
+                r"(?i)^(?:appendix|appendices|supplementary (?:information|material)|publisher.s note|acknowledg(?:e)?ments)\b",
+                text,
+            ):
+                end = True
+                break
+            if (
+                not text
+                or re.fullmatch(r"\d+", text)
+                or re.match(
+                    r"^(Published as a conference paper|Under review as a conference paper|Journal of King Saud|768\nPage )",
+                    text,
+                )
+            ):
+                continue
+            blocks.append((block["bbox"][0], text))
+        if end:
+            break
+    if not blocks or re.match(r"^\[\d+\]", blocks[0][1]):
+        return existing
+    # Each column's left edge repeats for each new hanging-indent reference.
+    columns = Counter(round(x) for x, t in blocks)
+    bases = [
+        x
+        for x, k in columns.items()
+        if k >= 3
+        and sum(columns[v] for v in range(x + 6, x + 18)) >= 3
+        and not any(columns[v] > 5 for v in range(x - 16, x - 5))
+    ]
+    if not bases:
+        return existing
+    pieces = []
+    for x, text in blocks:
+        if not pieces or (
+            min(abs(x - b) for b in bases) < 2
+            and (text[0].isupper() or text[0].isnumeric() or text.startswith("van "))
+        ):
+            pieces.append([text])
+        else:
+            pieces[-1].append(text)
+    refs = []
+    for group in pieces:
+        s = " ".join(re.sub(r"(?<=\w)-\n(?=[a-z])", "", "\n".join(group)).split())
+        if len(s) > 36 and re.search(r"\b(?:19|20)\d\d[a-z]?\b", s):
+            refs.append(s)
+    if len(refs) > len(existing) and len(refs) >= 4:
+        return list(dict.fromkeys(refs))
+    return existing
+
+
+def parse_pdf(path, use_grobid=False):
+    tei = grobid(path) if use_grobid else {"status": "disabled", "items": []}
     pages = []
     flags = []
     hashes = {}
@@ -192,6 +291,9 @@ def parse_pdf(path):
                 box = list(item["bbox"])
                 images.append({"bbox": box, "xref": item["xref"]})
                 if min(item["width"], item["height"]) < 24 or not item["xref"]:
+                    continue
+                if item["width"] * item["height"] > 20000000:
+                    images[-1]["error"] = "pixel_limit"
                     continue
                 try:
                     keys = fingerprints(doc.extract_image(item["xref"])["image"])
@@ -217,17 +319,34 @@ def parse_pdf(path):
                     hashes.setdefault(h, {"page": number, "bbox": box})
             flags.extend(dict(row, page=number) for row in calculations(text))
             pages.append(
-                {"page": number, "text": text, "blocks": blocks, "images": images}
+                {
+                    "page": number,
+                    "text": text,
+                    "blocks": blocks,
+                    "images": images,
+                    "tables": tables_on_page(page, text),
+                }
             )
     all_text = "\n".join(x["text"] for x in pages)
     refs = [row["text"] for row in tei["items"] if row["type"] == "biblStruct"]
     if not refs:
-        split = re.split(r"(?im)^\s*(?:references|bibliography|参考文献)\s*$", all_text)
+        split = re.split(
+            r"(?im)^\s*(?:[0-9.]+\s+)?(?:references|bibliography|参考文献)\s*$",
+            all_text,
+        )
         if len(split) > 1:
             refs = split_references(split[-1])
-    refs = uniq(
-        refs + [m.rstrip(".,;)") for m in re.findall(r"10\.\d{4,9}/[^\s<>]+", all_text)]
-    )
+            bracketed = re.split(
+                r"(?m)(?=^\[[^\]\n]{2,95}?(?:19|20)\d{2}[a-z]?\]\s)", split[-1]
+            )
+            named = [
+                " ".join(v.replace("-\n", "").split())
+                for v in bracketed
+                if v.startswith("[")
+            ]
+            if len(named) >= 4 and len(named) > len(refs):
+                refs = named
+    refs = layout_references({"pages": pages, "references": uniq(refs), "grobid": tei})
     repos = uniq(re.findall(r"https?://github\.com/[\w.-]+/[\w.-]+", all_text))
     linked = uniq(
         re.findall(
@@ -247,77 +366,6 @@ def parse_pdf(path):
         "repositoryMentions": repos,
         "findings": flags,
     }
-
-
-def check_refs(fetch, refs):
-    identifiers = uniq(arxiv(row) for row in refs)
-    preprints = {}
-    for i in range(0, len(identifiers), 100):
-        batch = identifiers[i : i + 100]
-        for row in ax_papers(
-            fetch, {"id_list": ",".join(batch), "max_results": len(batch)}
-        ):
-            preprints[row["arxivId"]] = row
-
-    def check_one(ref):
-        d = doi(ref)
-        found = []
-        preprint = preprints.get(arxiv(ref))
-        if preprint and norm(preprint["title"]) in norm(ref):
-            found.append("arxiv")
-        if d:
-            data = fetch.request("crossref", CR + "/" + d) or {}
-            if doi((data.get("message") or {}).get("DOI")) == d:
-                found.append("crossref")
-            paper = (
-                fetch.request(
-                    "semantic_scholar",
-                    SS + "paper/DOI:" + d,
-                    {"fields": "title,externalIds"},
-                )
-                or {}
-            )
-            if doi((paper.get("externalIds") or {}).get("DOI")) == d:
-                found.append("semantic_scholar")
-        else:
-            data = (
-                fetch.request(
-                    "crossref", CR, {"query.bibliographic": ref[:500], "rows": 2}
-                )
-                or {}
-            )
-            matched_title = None
-            for work in data.get("message", {}).get("items", []):
-                title = next(iter(work.get("title") or []), None)
-                if title and norm(title) in norm(ref):
-                    matched_title = title
-                    found.append("crossref")
-                    break
-            obj = (
-                fetch.request(
-                    "semantic_scholar",
-                    SS + "paper/search/match",
-                    {
-                        "query": matched_title
-                        or (preprint or {}).get("title")
-                        or ref[:500],
-                        "fields": "title",
-                    },
-                )
-                or {}
-            )
-            if any(
-                p.get("title") and norm(p["title"]) in norm(ref)
-                for p in obj.get("data", [])
-            ):
-                found.append("semantic_scholar")
-        return {
-            "reference": ref,
-            "sources": found,
-            "status": "verified" if len(found) > 1 else "unresolved",
-        }
-
-    return parallel(refs, check_one, threads=3)
 
 
 def pull_code(fetch, urls, folder):
@@ -381,29 +429,73 @@ def table_context(page, target, loc):
         return fitz.Rect(loc["headerBox"])
     words = page.get_text("words")
     labels = [
-        fitz.Rect(w[:4]) for w in words
+        fitz.Rect(w[:4])
+        for w in words
         if re.fullmatch(r"(?:Table|表)\d*[:.：]?", w[4], re.I)
-        and w[1] <= target.y1 and target.y0 - w[1] <= 320
+        and w[1] <= target.y1
+        and w[0] <= target.x1
     ]
     hinted = bool(re.search(r"表|table", str(loc.get("location", "")), re.I))
     if not labels and not hinted:
         return None
     # Horizontal rules in booktabs tables bound the header, even in borderless cells.
-    rules = [p["rect"] for p in page.get_drawings() if p.get("rect") is not None
-             and p["rect"].width > 65 and p["rect"].height < 3
-             and p["rect"].x0 <= target.x1 and p["rect"].x1 >= target.x0
-             and target.y0 - 320 < p["rect"].y0 < target.y1]
-    above = [r for r in rules if r.y1 <= target.y0+2]
-    if not hinted and not any(0 < target.y0-r.y0 < 100 for r in above):
+    rules = [
+        p["rect"]
+        for p in page.get_drawings()
+        if p.get("rect") is not None
+        and p["rect"].width > 65
+        and p["rect"].height < 3
+        and p["rect"].x0 <= target.x1
+        and p["rect"].x1 >= target.x0
+        and p["rect"].y0 < target.y1
+    ]
+    above = [r for r in rules if r.y1 <= target.y0 + 2]
+    if not hinted and not any(0 < target.y0 - r.y0 < 100 for r in above):
         return None
-    anchor = max((r.y0 for r in labels if r.x0 <= target.x1), default=target.y0-115)
-    nearby = [r for r in above if r.y0 >= anchor-2]
+    anchor = max((r.y0 for r in labels if r.x0 <= target.x1), default=target.y0 - 115)
+    nearby = [r for r in above if r.y0 >= anchor - 2] if labels else above
     if nearby:
         top = min(nearby, key=lambda r: r.y0)
-        return fitz.Rect(top.x0, min(top.y0,anchor) if labels else top.y0-32,
-                         top.x1, target.y1)
+        return fitz.Rect(
+            top.x0, min(top.y0, anchor) if labels else top.y0 - 32, top.x1, target.y1
+        )
     if hinted:
-        return fitz.Rect(target.x0, anchor, target.x1, target.y1)
+        # Borderless table: include the column labels even for a narrow cell.
+        nearby = [fitz.Rect(w[:4]) for w in words if anchor - 2 <= w[1] <= target.y1]
+        context = fitz.Rect(target.x0, anchor, target.x1, target.y1)
+        for word in nearby:
+            context |= word
+        return context
+
+
+def locate_row(page, text):
+    """Only accept a unique, contiguous sequence of verbatim cells on one baseline."""
+    if "|" not in text or "…" in text:
+        return None
+    tokens = [
+        w
+        for cell in text.strip("|").split("|")
+        for w in cell.strip().strip("*").split()
+    ]
+    if len(tokens) < 3:
+        return None
+    words = page.get_text("words")
+    choices = []
+    for first in words:
+        if first[4] != tokens[0]:
+            continue
+        line = sorted(
+            (w for w in words if abs((w[1] + w[3] - first[1] - first[3]) / 2) < 3),
+            key=lambda w: w[0],
+        )
+        start = line.index(first)
+        cells = line[start : start + len(tokens)]
+        if [w[4] for w in cells] == tokens:
+            box = fitz.Rect(first[:4])
+            for w in cells:
+                box |= fitz.Rect(w[:4])
+            choices.append(box)
+    return choices[0] if len(choices) == 1 else None
 
 
 def screenshot(path, loc, meta, root, caption):
@@ -412,21 +504,34 @@ def screenshot(path, loc, meta, root, caption):
         if not 1 <= page_number <= len(doc):
             raise ValueError("PDF 页码超出范围")
         page = doc[page_number - 1]
-        if loc.get("targetBox") or loc.get("bbox"):
+        if "block" in loc:
+            blocks = [b for b in page.get_text("blocks") if b[6] == 0]
+            idx = loc["block"]
+            if type(idx) is not int or not 0 <= idx < len(blocks):
+                raise ValueError("证据块不存在")
+            target = fitz.Rect(blocks[idx][:4])
+        elif loc.get("targetBox") or loc.get("bbox"):
             target = fitz.Rect(loc.get("targetBox") or loc["bbox"])
         else:
             matches = page.search_for(loc["text"])
             index = int(loc.get("index", 0))
-            if not 0 <= index < len(matches):
-                raise ValueError("证据原文未命中，请使用该版本同页的文字或坐标")
-            target = matches[index]
+            if not matches and index == 0:
+                target = locate_row(page, loc["text"])
+                if target is None:
+                    raise ValueError("证据原文未命中，请使用该版本同页的文字或坐标")
+            elif 0 <= index < len(matches):
+                target = matches[index]
+            else:
+                raise ValueError("证据索引超出范围")
         target = target & (page.rect * page.derotation_matrix)
         if target.is_empty:
             raise ValueError("证据区域超出页面")
         clip = (target + (-24, -24, 24, 24)) & (page.rect * page.derotation_matrix)
         context = table_context(page, target, loc)
         if context is not None:
-            clip = (clip | (context + (-8, -8, 8, 0))) & (page.rect * page.derotation_matrix)
+            clip = (clip | (context + (-8, -8, 8, 0))) & (
+                page.rect * page.derotation_matrix
+            )
         page.draw_rect(target, color=(1, 0, 0), width=1.5)
         pix = page.get_pixmap(clip=clip * page.rotation_matrix, dpi=200)
         relative = (
@@ -448,6 +553,49 @@ def screenshot(path, loc, meta, root, caption):
     )
 
 
+def screen_issue(finding):
+    """Filter display precision before asking whether the discrepancy is material."""
+    kind = finding["type"]
+    description = finding["description"]
+    check = finding.get("calculation")
+    note = {"type": kind, "description": description}
+    if check:
+        bounds = audit(check)
+        note.update(calculation=check, bounds=bounds)
+        if bounds["overlap"]:
+            # A correct total cannot audit a separate attribution claim. Do not
+            # treat contradictory agent output as a passing or failed paper.
+            impact = str(finding.get("impactOnConclusion") or "")
+            if re.search(
+                r"区间(?:完全)?不相交|区间(?:并)?不重叠|disjoint intervals",
+                impact,
+                re.I,
+            ):
+                raise ValueError(
+                    "说理与复算区间冲突，请核对 calculation 是否指向同一项主张"
+                )
+            return dict(note, reason="理论区间与报告值的显示区间相交，可由舍入解释")
+    impact = finding.get("impactOnConclusion")
+    if (
+        finding.get("severity") not in {"major", "critical"}
+        or not isinstance(impact, str)
+        or not impact.strip()
+        or impact.strip().lower()
+        in {"n/a", "none", "unknown", "待定", "无", "无影响", "不明确"}
+        or re.search(
+            r"不影响(?:核心|主要|论文)?(?:结论|排名|胜负)|无实质影响|does not affect (?:the )?(?:ranking|conclusion)",
+            impact,
+            re.I,
+        )
+    ):
+        return dict(note, reason="未说明对核心结论或比较的实质影响")
+    if not check and re.search(
+        r"arithmetic|ratio_error|mean_error|均值错误|合计错误|倍率错误|算术", kind, re.I
+    ):
+        raise ValueError("算术问题缺少带原始显示精度的 calculation")
+    return None
+
+
 def report_from_agent(review, meta, pdf, root, verified):
     pending = {"color": None, "issues": [], "status": "pending"}
     if not review or not meta or not verified:
@@ -462,7 +610,26 @@ def report_from_agent(review, meta, pdf, root, verified):
     if review["color"] not in ("red", "yellow", "green"):
         raise ValueError("无效报告颜色")
     issues = []
+    notes = []
+    for note in review.get("minorNotes") or []:
+        if isinstance(note, str):
+            note = {"description": note}
+        if not isinstance(note, dict) or not note.get("description"):
+            raise ValueError("minorNotes 缺少说明")
+        notes.append(
+            {
+                "type": note.get("type") or "备注",
+                "description": note["description"],
+                "reason": note.get("reason") or "不影响核心结论",
+            }
+        )
+    if not review.get("issues") and review["color"] != "green":
+        return pending
     for finding in review.get("issues", []):
+        minor = screen_issue(finding)
+        if minor:
+            notes.append(minor)
+            continue
         desc = finding["description"]
         if (
             type(finding.get("resolvable")) is not bool
@@ -480,22 +647,38 @@ def report_from_agent(review, meta, pdf, root, verified):
             {
                 "type": finding["type"],
                 "description": desc,
+                "severity": finding["severity"],
+                "impactOnConclusion": finding["impactOnConclusion"].strip(),
+                **(
+                    {
+                        "calculation": finding["calculation"],
+                        "bounds": audit(finding["calculation"]),
+                    }
+                    if finding.get("calculation")
+                    else {}
+                ),
                 "resolvable": finding["resolvable"],
                 "resolution": finding.get("resolution"),
                 "screenshots": shots,
             }
         )
-    if bool(issues) == (review["color"] == "green"):
-        raise ValueError("报告颜色与问题数量不符")
+    color = (
+        "red"
+        if any(i["severity"] == "critical" for i in issues)
+        else "yellow"
+        if issues
+        else "green"
+    )
     return {
-        "color": review["color"],
+        "color": color,
+        "minorNotes": notes,
         "issues": issues,
         "status": "completed",
         "checkedAt": now(),
     }
 
 
-def inspect_paper(fetch, p, root, reviews, ref_limit=None):
+def inspect_paper(fetch, p, root, reviews, ref_limit=None, use_grobid=False):
     key = uid(p.get("doi") or p.get("arxivId") or norm(p["title"]))
     folder = root / "papers" / key
     folder.mkdir(parents=True, exist_ok=True)
@@ -541,7 +724,7 @@ def inspect_paper(fetch, p, root, reviews, ref_limit=None):
     parsed = {}
     if meta:
         try:
-            parsed = parse_pdf(pdf)
+            parsed = parse_pdf(pdf, use_grobid)
             save(folder / "structure.json", parsed)
         except (OSError, ValueError, RuntimeError, fitz.FileDataError) as exc:
             problem = type(exc).__name__
@@ -552,7 +735,9 @@ def inspect_paper(fetch, p, root, reviews, ref_limit=None):
         error=problem,
     )
     refs = parsed.get("references", [])
-    checks = check_refs(fetch, refs[:ref_limit])
+    started = time.monotonic()
+    checks = check_refs(fetch, refs[:ref_limit], p)
+    ref_ms = round(1000 * (time.monotonic() - started))
     code = pull_code(
         fetch,
         [p["codeUrl"]] if p.get("codeUrl") else parsed.get("repositories", []),
@@ -562,32 +747,78 @@ def inspect_paper(fetch, p, root, reviews, ref_limit=None):
         "rule_check",
         "ok"
         if parsed
+        and refs
         and len(checks) == len(refs)
         and all(row["status"] == "verified" for row in checks)
         else "partial",
         references=checks,
+        referencesMs=ref_ms,
+        partialRefs=len(refs) - sum(r["status"] == "verified" for r in checks),
         referencesTotal=len(refs),
         findings=parsed.get("findings", []),
         code=code,
     )
-    review = reviews.get(key) or {}
-    verified = bool(
-        p.get("bibliographicVerified") and parsed and len(checks) == len(refs)
-    )
-    reason = None
-    if (
-        review.get("color") == "green"
-        and (not refs or any(i["status"] != "verified" for i in checks))
-        and not review.get("citationReview")
-    ):
+    write_digest(folder, p, parsed, steps[2])
+    grade_paper(p, root, steps, reviews.get(key) or {})
+    template = {
+        "title": p["title"],
+        "folder": str(folder.relative_to(root)),
+        "pdfHash": meta.get("pdfHash"),
+        "modelName": "",
+        "formula": "",
+        "codeAlignment": "",
+        "execution": "",
+        "consistency": "",
+        "citationReview": "",
+        "color": None,
+        "minorNotes": [],
+        "issues": [],
+    }
+    return key, steps, template
+
+
+def grade_paper(p, root, steps, review):
+    key = steps[0]["paperId"]
+    meta = steps[0]["pdf"]
+    rules = steps[2]
+    checks = rules["references"]
+    refs = rules["referencesTotal"]
+    pdf = root / "papers" / key / "paper.pdf"
+    if meta and hashlib.sha256(pdf.read_bytes()).hexdigest() != meta["pdfHash"]:
+        raise ValueError("核查期间原文发生变化")
+    parsed = steps[1]["status"] == "ok"
+
+    def step(name, status, **details):
+        steps.append(dict(step=name, paperId=key, status=status, at=now(), **details))
+
+    verified = bool(p.get("bibliographicVerified") and parsed and len(checks) == refs)
+    reason = review.get("reason")
+    if review.get("stages") and review["stages"][-1]["status"] != "ok":
+        reason = review["stages"][-1].get("error") or "模型记录不全"
+    if review.get("color") == "green" and not refs and not review.get("citationReview"):
         verified = False
-        reason = "未提取到引用或存在未双源命中的引用，缺少 citationReview"
-    elif len(checks) < len(refs):
+        reason = "未提取到引用，缺少 citationReview"
+    elif len(checks) < refs:
         reason = "参考文献仅完成部分检索，需取消 --ref-limit 后复核"
-    report = report_from_agent(review, meta, pdf, root, verified)
+    elif review and not review.get("citationReview"):
+        reason = (
+            (str(reason) + "。") if reason else ""
+        ) + "缺少 citationReview，引用核验覆盖见 partialRefs"
+    try:
+        report = report_from_agent(review, meta, pdf, root, verified)
+    except (KeyError, TypeError, ValueError, AttributeError, RuntimeError) as exc:
+        if not review.get("stages") or review.get("pdfHash") != meta.get("pdfHash"):
+            raise
+        reason = "模型证据需要复核 " + str(exc)[:100]
+        report = {"color": None, "issues": [], "status": "pending"}
+    if report.get("color") == "green" and not refs and not review.get("citationReview"):
+        report = {"color": None, "issues": [], "status": "pending"}
+        reason = "未提取到引用，缺少 citationReview"
+    report.update(partialRefs=rules["partialRefs"], referencesTotal=refs)
     step(
         "llm_deep_review",
         "ok" if report["color"] else "pending",
+        stages=review.get("stages", []),
         reason=reason,
         model=review.get("modelName"),
         checks={
@@ -606,25 +837,16 @@ def inspect_paper(fetch, p, root, reviews, ref_limit=None):
         "ok" if report["color"] else "pending",
         color=report["color"],
         issues=len(report["issues"]),
+        minorNotes=report.get("minorNotes", []),
     )
     step("local_output", "ok", reportStatus=report["status"])
     if reason:
         report["reason"] = reason
     if report["color"]:
-        report.update(modelName=review["modelName"], execution=review.get("execution"),
-                      pdfVersion=meta["pdfVersion"], pdfHash=meta["pdfHash"])
+        report.update(
+            modelName=review["modelName"],
+            execution=review.get("execution"),
+            pdfVersion=meta["pdfVersion"],
+            pdfHash=meta["pdfHash"],
+        )
     p.update(paperId=key, report=report)
-    template = {
-        "title": p["title"],
-        "folder": str(folder.relative_to(root)),
-        "pdfHash": meta.get("pdfHash"),
-        "modelName": "",
-        "formula": "",
-        "codeAlignment": "",
-        "execution": "",
-        "consistency": "",
-        "citationReview": "",
-        "color": None,
-        "issues": [],
-    }
-    return key, steps, template
