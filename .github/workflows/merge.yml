@@ -1,20 +1,48 @@
-name: Publish approved community changes
+name: Sync approved scan
 on:
-  pull_request_target:
+  push:
     branches: [main]
-    types: [closed]
+    paths: ['data/submissions/**']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Merged PR number to verify or replay'
+        required: true
+        type: string
 permissions:
   contents: read
+  pull-requests: read
 jobs:
   sync:
-    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - run: python3 -I contracts/check.py merge
+      - name: Resolve the merged PR from GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPLAY: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$REPLAY" ]]; then
+            [[ "$REPLAY" =~ ^[1-9][0-9]*$ ]]
+            pr="$REPLAY"
+          else
+            pr="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.base.ref=="main" and .merged_at!=null)] | if length == 1 then .[0].number else error("Need one merged PR") end')"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '{pull_request:{merged,number,merged_at,merge_commit_sha,base:{ref:.base.ref,repo:{full_name:.base.repo.full_name}},user:{login:.user.login}}}' > "$RUNNER_TEMP/merged.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.pull_request | .merged and .base.ref=="main" and .base.repo.full_name==$repo and .merged_at!=null' "$RUNNER_TEMP/merged.json"
+          sha="$(jq -r '.pull_request.merge_commit_sha' "$RUNNER_TEMP/merged.json")"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          [[ -n "$REPLAY" || "$sha" == "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor "$sha" HEAD
+          git worktree add --detach "$RUNNER_TEMP/review" "$sha"
+      - name: Validate data and sign scan submissions only
         env:
           YATN_SECRET: ${{ secrets.YATN_WEBHOOK_SECRET }}
+        run: |
+          cd "$RUNNER_TEMP/review"
+          GITHUB_EVENT_PATH="$RUNNER_TEMP/merged.json" python3 -I "$GITHUB_WORKSPACE/contracts/check.py" merge

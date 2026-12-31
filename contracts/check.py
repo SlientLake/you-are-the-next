@@ -132,4 +132,6 @@ if __name__=='__main__':
     if merged and result:
         path,payload=result
         sync(envelope(pr,path.relative_to(root),payload))
+    if merged and not result:
+        print('No scan submitted. No callback, mail or points.')
     print('Validated')
