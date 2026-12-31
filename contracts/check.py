@@ -1,9 +1,10 @@
 """Run this validator from the trusted base checkout, never from an incoming PR."""
-import hashlib, hmac, json, os, re, subprocess, sys, urllib.request
+import hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE))
+from contracts.issue_bridge import linked_issue, sync_scan
 from pipeline.validate_skills import validate
 from skill.scripts.intervals import audit
 from radar.collect import catalogue, require
@@ -133,24 +134,16 @@ def envelope(pr,path,payload):
     return dict(repo=repo,pr=pr['number'],login=pr['user']['login'],mergedAt=pr['merged_at'],commit=commit,
                 payload=payload,requestId=payload.get('requestId'))
 
-def sync(doc):
-    key=os.environ.get('YATN_SECRET','')
-    require(key,'尚未配置 GITHUB_WEBHOOK_SECRET')
-    raw=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode()
-    signature='sha256='+hmac.new(key.encode(),raw,'sha256').hexdigest()
-    request=urllib.request.Request('https://you-are-the-next.vercel.app/api/github/merge',data=raw,
-        headers={'Content-Type':'application/json','X-Hub-Signature-256':signature})
-    with urllib.request.urlopen(request,timeout=45) as response:
-        print('同步结果',json.load(response)['status'])
-
 if __name__=='__main__':
     pr=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())['pull_request']
     merged=sys.argv[1]=='merge'
     root=Path.cwd()
     result=validate_pr(root,'HEAD^1' if merged else pr['base']['sha'],pr['user']['login'])
-    if merged and result:
+    if result:
         path,payload=result
-        sync(envelope(pr,path.relative_to(root),payload))
+        issue=linked_issue(pr,payload)
+        if merged:
+            sync_scan(pr,envelope(pr,path.relative_to(root),payload),issue)
     if merged and not result:
-        print('No scan submitted. No callback, mail or points.')
+        print('No scan submitted. No report reply or points.')
     print('Validated')

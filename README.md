@@ -15,6 +15,12 @@
 
 使用本机订阅登录态的客户端入口包括 Codex、Antigravity、Kimi 和 ZCode。需先完成对应客户端登录与模型选择。实际支持边界见 [Skill](skill/SKILL.md)。核查最多并行 4 篇。表格先按原始精度复算舍入区间，重大疑点必须说明对排名、比较或核心结论的具体影响。一般备注单列。未核实部分保留缺口。
 
+## 提报和跟踪
+
+[从网站发起提报](https://you-are-the-next.vercel.app/) · [查看待核查工单](https://github.com/SlientLake/you-are-the-next/issues?q=is%3Aissue+is%3Aopen+label%3Areport-request) · [操作说明](contracts/public.md)
+
+提交姓名、学校、计划、年份和至少一篇论文名，网站先查重。新工单到 GitHub 确认发布，也可以通过 Skill 直接提交。核查 PR 合并后，报告汇总与链接会回复到对应 Issue。请通过 GitHub 订阅该讨论。
+
 ## 使用与共建
 
 解压安装包，按 [Skill 使用说明](skill/SKILL.md) 配置 Python 环境。也可克隆本仓后运行以下命令生成选配包。

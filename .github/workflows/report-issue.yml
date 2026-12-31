@@ -1,0 +1,30 @@
+name: Register report request
+on:
+  issues:
+    types: [opened, edited, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Report issue number to reconcile
+        required: true
+        type: string
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: report-issue-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+jobs:
+  register:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[report-request]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Bind a validated public request to its GitHub issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YATN_SECRET: ${{ secrets.YATN_WEBHOOK_SECRET }}
+        run: python3 -I contracts/issue_bridge.py

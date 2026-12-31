@@ -255,6 +255,8 @@ def worker(args, site, seed):
         save(job_path, job)
     request_id = job["requestId"]
     try:
+        if job.get("issueNumber"):
+            raise ValueError("GitHub 工单请用 claim 认领并通过 PR 回传")
         result = build(job, directory, args, seed)
         if result["scanLog"]["status"] == "unresolved":
             raise ValueError("暂时无法确认身份或获取符合条件的论文")
@@ -369,14 +371,9 @@ def main(args):
     elif name == "report":
         out = community.report(Site(args.base_url), data, args.repo)
     elif name == "issues":
-        rows = community.api(
-            community.repository(args.repo) + "/issues?state=open&per_page=100"
-        )
         out = [
             {k: row[k] for k in ("number", "title", "html_url")}
-            for row in rows
-            if not row.get("pull_request")
-            and row["title"].startswith("[report-request]")
+            for row in community.open_requests(args.repo)
         ]
     elif name == "claim":
         out = community.claim(args.repo, args.issue)
@@ -395,7 +392,9 @@ def main(args):
             if not payload["contributor"]["modelName"]:
                 raise ValueError("共建请填写实际模型名称，报告已保存到本地")
             receipt = community.submit(
-                payload, args.output, args.repo, args.issue or data.get("issue")
+                payload, args.output, args.repo,
+                args.issue if args.issue is not None else data.get("issue"),
+                data.get("requestId"),
             )
             return dict(payload, receipt=receipt)
         return payload

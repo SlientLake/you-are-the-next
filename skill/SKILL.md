@@ -21,7 +21,9 @@ input.json 含 personName、program、time、paper 至少三项，计划与时�
 
 ## B 提报他人
 
-仅在用户选择提报时运行。私有 request.json 须含 personName、school、program、year、paperTitles 数组、email，可选 problem，保存在公开仓以外。先说明人名、学校、计划、年份、论文名和工单号会公开。运行 `python3 "$SKILL_DIR/scripts/launch.py" start job-report report --input request.json`。站点先查重并私存联系方式，新增请求再由 gh 创建脱敏 Issue。检查 requestId 与 issueUrl，公开环节失败要分别说明。不得把邮箱、问题原文或私图带入公开区。
+仅在用户选择公开提报时运行。先说明 GitHub Issue 会公开姓名、学校、计划、入选年份、论文名和工单编号。request.json 必填 personName、school、program、year、paperTitles 数组，用户明确同意公开的补充描述放入 publicProblem。旧版 problem、联系方式和图片不会上传，也不得把旧反馈自动改成公开描述。不要在任一公开字段中写入私人信息。
+
+运行 `python3 "$SKILL_DIR/scripts/launch.py" start job-report report --input request.json`。站点先查重，已收录则展示个人全景，已建单则返回原 Issue。仅新草稿由本机 gh 复查编号后创建公开 Issue。检查 status、issueNumber 与 issueUrl，草稿或异常不代表提交成功。合并关联 PR 后，结果由 GitHub 在原工单通知，按需订阅该 Issue。
 
 ## C 自扫或认领
 
