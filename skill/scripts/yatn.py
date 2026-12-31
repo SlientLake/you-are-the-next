@@ -12,7 +12,6 @@ from pathlib import Path
 from urllib.parse import quote
 
 import community
-from adapters import PROVIDERS, review_all
 from client import Site
 from core import (
     FIELDS,
@@ -166,6 +165,8 @@ def build(data, root, args, seed=()):
     save(root / "review.json", tasks)
     save(root / "steps.json", steps)
     if tasks and args.agent_command and not args.reviews:
+        from adapters import PROVIDERS, review_all
+
         if args.agent_command in PROVIDERS:
             reviews = review_all(
                 tasks, steps, root, args.agent_command, args.jobs, root / "reviews.json"
@@ -338,8 +339,18 @@ def parser():
             )
             cmd.add_argument("--timeout", default=15, type=float)
             cmd.add_argument("--user-id", default=os.getenv("YATN_USER_ID"))
-            cmd.add_argument("--model", default=os.getenv("YATN_MODEL"))
-            cmd.add_argument("--agent-command", default=os.getenv("YATN_AGENT_COMMAND"))
+            # Interactive scans use the loaded host. A stale worker environment
+            # must neither start another model nor overwrite the host attribution.
+            cmd.add_argument("--model", default=None if name == "scan" else os.getenv("YATN_MODEL"))
+            reviewer = cmd.add_mutually_exclusive_group()
+            reviewer.add_argument(
+                "--agent-command", default=None if name == "scan" else os.getenv("YATN_AGENT_COMMAND"),
+                help="仅在明确委托外部复核时指定适配器或命令",
+            )
+            reviewer.add_argument(
+                "--single-agent", dest="agent_command", action="store_const", const=None,
+                help="当前助手自行复核并用 --reviews 完成定级（scan 默认）",
+            )
             cmd.add_argument("--reviews", help="当前 Agent 完成的核查 JSON")
         if name == "worker":
             cmd.add_argument(
