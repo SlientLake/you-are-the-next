@@ -165,20 +165,6 @@ def receive():
     issue = github(repo, f"issues/{number}")
     if not issue["title"].startswith("[report-request]"):
         return
-    if event.get("inputs", {}).get("probe") == "true":
-        # A maintainer can verify bot permissions without fabricating a paper
-        # or granting leaderboard points. Never post a probe on a user report.
-        require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and
-                issue["user"]["login"] == os.environ["GITHUB_ACTOR"] and
-                issue["state"] == "open" and
-                fields_of(issue)["personName"] == "系统联调（非真实人员）",
-                "仅允许在本人开设的系统联调工单上验证回帖")
-        bind(repo,issue,"sync")
-        publish_reply(repo, number, f"<!-- yatn:issue-probe-{number} -->\n"
-                      "已验证站内提报关联、工单标签及 GitHub Actions 回帖。"
-                      "本条仅用于系统联调，没有核查真实人员或论文，不计入扫描榜。")
-        print(f"Issue #{number} reply probe verified")
-        return
     # Read the current state; Actions may be delivered out of order.
     action = "closed" if issue["state"] == "closed" else (
         "reopened" if event.get("action") == "reopened" or "inputs" in event else "opened")

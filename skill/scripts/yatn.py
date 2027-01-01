@@ -29,7 +29,7 @@ from core import (
     variants,
     window,
 )
-from resolve import discover
+from resolve import discover, discovery_from_card
 from sources import Fetch, paper_pool
 
 
@@ -69,8 +69,13 @@ def build(data, root, args, seed=()):
     clock = time.monotonic()
     fetch = Fetch(root, args.sources, args.timeout)
     discovery_path = root / "discovery.json"
+    card_path = getattr(args, "dossier", None)
     if args.reviews and discovery_path.exists():
         saved = read(discovery_path)
+        if card_path and saved["person"].get("personId") != read(card_path).get(
+            "personId"
+        ):
+            raise ValueError("复核期间不得切换人物档案")
         if saved["input"] != original:
             raise ValueError("核查稿与此目录上次输入不一致")
         q.update(saved["resolved"])
@@ -79,7 +84,12 @@ def build(data, root, args, seed=()):
         ]
         fetch.log = saved["requests"]
     else:
-        c, candidates, works, uncertain = discover(fetch, q, seed, limit=args.limit)
+        if card_path:
+            c, candidates, works, uncertain = discovery_from_card(
+                card_path, q, args.limit
+            )
+        else:
+            c, candidates, works, uncertain = discover(fetch, q, seed, limit=args.limit)
         save(
             discovery_path,
             {
@@ -89,6 +99,8 @@ def build(data, root, args, seed=()):
                     for k in (
                         *FIELDS,
                         "ror",
+                        "programId",
+                        "nameVariants",
                         "school",
                         "sourceUrls",
                         "sourceConfidence",
@@ -326,6 +338,11 @@ def parser():
             )
         if name == "scan":
             cmd.add_argument("--mode", choices=["offline", "co-build"], required=True)
+            cmd.add_argument(
+                "--dossier",
+                type=Path,
+                help="本机生成并复核的 B16 档案，与同级 harvest 配套",
+            )
         else:
             cmd.set_defaults(mode="offline")
         if name in ("scan", "batch", "worker"):
@@ -341,14 +358,20 @@ def parser():
             cmd.add_argument("--user-id", default=os.getenv("YATN_USER_ID"))
             # Interactive scans use the loaded host. A stale worker environment
             # must neither start another model nor overwrite the host attribution.
-            cmd.add_argument("--model", default=None if name == "scan" else os.getenv("YATN_MODEL"))
+            cmd.add_argument(
+                "--model", default=None if name == "scan" else os.getenv("YATN_MODEL")
+            )
             reviewer = cmd.add_mutually_exclusive_group()
             reviewer.add_argument(
-                "--agent-command", default=None if name == "scan" else os.getenv("YATN_AGENT_COMMAND"),
+                "--agent-command",
+                default=None if name == "scan" else os.getenv("YATN_AGENT_COMMAND"),
                 help="仅在明确委托外部复核时指定适配器或命令",
             )
             reviewer.add_argument(
-                "--single-agent", dest="agent_command", action="store_const", const=None,
+                "--single-agent",
+                dest="agent_command",
+                action="store_const",
+                const=None,
                 help="当前助手自行复核并用 --reviews 完成定级（scan 默认）",
             )
             cmd.add_argument("--reviews", help="当前 Agent 完成的核查 JSON")
@@ -403,7 +426,9 @@ def main(args):
             if not payload["contributor"]["modelName"]:
                 raise ValueError("共建请填写实际模型名称，报告已保存到本地")
             receipt = community.submit(
-                payload, args.output, args.repo,
+                payload,
+                args.output,
+                args.repo,
                 args.issue if args.issue is not None else data.get("issue"),
                 data.get("requestId"),
             )

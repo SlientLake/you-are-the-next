@@ -100,23 +100,6 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual(self.calls,["issue","issue"])
             self.assertEqual(self.issue["labels"],[{"name":"report-request"}])
 
-    def test_probe_is_restricted_to_self_authored_test_issue(self):
-        with tempfile.TemporaryDirectory() as cwd, patch.object(bridge,"github",self.api), patch.object(bridge,"signed",self.post):
-            event=Path(cwd)/"event.json"
-            event.write_text(json.dumps(dict(inputs={"issue":"18","probe":"true"})))
-            with patch.dict(os.environ,{"GITHUB_EVENT_PATH":str(event),"GITHUB_REPOSITORY":"demo/project",
-                                        "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR":"reporter"}):
-                with self.assertRaises(ValueError):bridge.receive()
-                self.fields["personName"]="系统联调（非真实人员）"
-                self.issue["body"]="```json\n"+json.dumps(self.fields)+"\n```"
-                with patch.dict(os.environ,{"GITHUB_ACTOR":"another"}):
-                    with self.assertRaises(ValueError):bridge.receive()
-                bridge.receive()
-                bridge.receive()
-                self.assertEqual(len(self.comments),1)
-                self.assertEqual(self.calls,["issue","issue"])
-                self.assertNotIn("核查结果已上线",self.comments[0]["body"])
-
     def test_no_label_when_binding_fails(self):
         with patch.object(bridge,"signed",return_value={"issueNumber":11}),patch.object(bridge,"github") as git:
             with self.assertRaises(ValueError):bridge.bind("demo/project",self.issue,"opened")

@@ -138,7 +138,14 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         result={'at':dt.datetime.now().astimezone().isoformat(),'mode':'pr' if args.submit else 'preview'}
         try:
-            result.update(run(json.loads(args.batch.read_text()),ROOT/'data/radar' if args.submit else args.output,args.submit))
+            rows=json.loads(args.batch.read_text())
+            require(isinstance(rows,list) and len(rows)<=12,'每批最多 12 条')
+            verified=[validate(row) for row in rows]
+            # Leads remain private even when the public radar PR is approved.
+            sys.path.insert(0,str(ROOT))
+            from pipeline.lead_queue import append_signals
+            result['candidateAdds']=append_signals(verified,ROOT/'private/B15/roster-candidates.json')
+            result.update(run(verified,ROOT/'data/radar' if args.submit else args.output,args.submit))
         except Exception as error:
             result['error'] = type(error).__name__
             raise

@@ -478,9 +478,13 @@ def assign(q, c, rows):
             status = "unresolved"
         p["attributionStatus"] = status
         if status != "confirmed":
-            p["reason"] = ("署名 ORCID 与已核实标识冲突" if conflict else
-                           "未匹配到作者署名" if not matches else
-                           "单位、公开主页或合作者等独立归属依据不足")
+            p["reason"] = (
+                "署名 ORCID 与已核实标识冲突"
+                if conflict
+                else "未匹配到作者署名"
+                if not matches
+                else "单位、公开主页或合作者等独立归属依据不足"
+            )
         (accepted if status == "confirmed" else uncertain).append(p)
     return accepted, uncertain
 
@@ -506,3 +510,179 @@ def discover(fetch, q, roster=(), limit=None):
     if limit is not None:
         accepted = accepted[:limit]
     return c, candidates, accepted, uncertain
+
+
+def harvest_verified(card, records):
+    """Use the verified identity, not name search, as the unit of attribution."""
+    if card.get("dossierStatus") != "verified" or not card.get("personId"):
+        raise ValueError("未核实的身份不能进入论文收割")
+    ids = card["anchors"]
+    names = {
+        norm(n) for n in card["englishNames"] + [card["canonicalName"]] if "." not in n
+    }
+    seeds = {norm(s["title"]) for s in card["seedPapers"]}
+    anchors = {norm(n) for n in card["knownCoauthors"] if n} - names
+    timeline = card["timeline"]
+    kept, excluded = [], []
+    for raw in records:
+        row = dict(raw)
+        title = norm(row.get("title"))
+        authors = [norm(author_name(n)) for n in row.get("authors", [])]
+        orcids = set(
+            uniq(
+                [
+                    row.get("authorOrcid"),
+                    *[
+                        v
+                        for k, v in (row.get("authorOrcids") or {}).items()
+                        if norm(author_name(k)) in names
+                    ],
+                ]
+            )
+        )
+        pid = row.get("ownerPid")
+        conflict = bool(
+            (pid and ids.get("dblpPid") and pid != ids["dblpPid"])
+            or (ids.get("orcid") and orcids - {ids["orcid"]})
+            or len(orcids) > 1
+        )
+        byline = [a for a in row.get("authorships", []) if norm(a.get("name")) in names]
+        if any(
+            a.get(key) and ids.get(key) and a[key] != ids[key]
+            for a in byline
+            for key in ("orcid", "openAlexId", "semanticScholarId")
+        ):
+            conflict = True
+        signed = any(
+            t.get("startYear")
+            and t.get("endYear")
+            and t["startYear"] <= int(row.get("year") or 0) <= t["endYear"]
+            and school_match(
+                {"school": t["org"], "schoolAliases": t.get("aliases", [])},
+                a.get("institutions", []),
+            )
+            for a in byline
+            for t in timeline
+        )
+        network = sorted(set(authors) & anchors)
+        reason = None
+        if (
+            not title
+            or NONPAPER.search(row["title"])
+            or row.get("type")
+            in (
+                "dissertation",
+                "thesis",
+                "phdthesis",
+                "mastersthesis",
+                "openthesis",
+                "erratum",
+                "supplementary-material",
+            )
+        ):
+            reason = "不属于研究论文"
+        elif conflict:
+            reason = "作者强标识冲突"
+        elif len([n for n in authors if n in names]) != 1:
+            reason = "署名缺失或同文同名"
+        elif (
+            title not in seeds
+            and ids.get("orcid") not in orcids
+            and not signed
+            and not network
+        ):
+            reason = "同名但缺少独立作品、同期机构或合作者印证"
+        if reason:
+            excluded.append(
+                dict(
+                    title=row.get("title"),
+                    doi=row.get("doi"),
+                    year=row.get("year"),
+                    reason=reason,
+                )
+            )
+            continue
+        row.update(
+            personId=card["personId"],
+            attributionStatus="confirmed",
+            attributionEvidence={
+                "seed": title in seeds,
+                "institution": signed,
+                "network": network,
+                "orcid": ids.get("orcid") in orcids,
+            },
+        )
+        kept.append(row)
+    return merge_works(kept), excluded
+
+
+def discovery_from_card(path, query, limit=None):
+    """Import a local B16 dossier + its attributed papers. Never accept a path from an Issue."""
+    from pathlib import Path
+    from core import read
+
+    path = Path(path)
+    card = read(path)
+    pid = card.get("personId", "")
+    if (
+        not re.fullmatch("person_[0-9a-f]{24}", pid)
+        or path.stem != pid
+        or card.get("dossierStatus") != "verified"
+    ):
+        raise ValueError("仅接受已核实的人物档案")
+    if (
+        not card.get("verificationBasis")
+        or not card.get("seedPapers")
+        or not card.get("anchors")
+    ):
+        raise ValueError("档案缺少独立依据")
+    if norm(query["personName"]) not in {
+        norm(n) for n in [card["canonicalName"], *card["englishNames"]]
+    }:
+        raise ValueError("档案与姓名不符")
+    if query.get("school") and all(
+        norm(t["org"]) != norm(query["school"]) for t in card["timeline"]
+    ):
+        raise ValueError("档案与学校不符")
+    membership = next(
+        (
+            m
+            for m in card["memberships"]
+            if (not query.get("time") or query["time"] == str(m["time"]))
+            and (
+                not query.get("program") or norm(m["program"]) == norm(query["program"])
+            )
+            and m.get("confidence") in ("A", "B")
+        ),
+        None,
+    )
+    if not membership:
+        raise ValueError("档案与计划届次不符")
+    pool = read(path.parent.parent / "harvest" / path.name)
+    if pool.get("personId") != pid or any(
+        p.get("personId") != pid or p.get("attributionStatus") != "confirmed"
+        for p in pool["papers"]
+    ):
+        raise ValueError("候选或跨人论文不得进入核查")
+    works = pool["papers"]
+    requested = uniq([query.get("paper"), *as_list(query.get("paperTitles"))])
+    if any(not any(hit(work, t) for work in works) for t in requested):
+        raise ValueError("指定论文未核实归属")
+    works.sort(key=lambda p: not any(hit(p, t) for t in requested))
+    query.update(
+        personName=card["canonicalName"],
+        school=card["timeline"][0]["org"],
+        nameVariants=card["englishNames"],
+        program=membership["program"],
+        time=membership["time"],
+        programId=membership["programId"],
+        sourceUrls=membership["sourceUrls"],
+        sourceConfidence=membership["confidence"],
+    )
+    identity = dict(card["anchors"], personId=pid, name=card["canonicalName"])
+    return (
+        identity,
+        [identity],
+        works if limit is None else works[:limit],
+        pool["excluded"],
+    )
