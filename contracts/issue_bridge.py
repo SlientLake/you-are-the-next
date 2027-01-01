@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
-SITE = "https://you-are-the-next.vercel.app"
+SITE = "https://youarethenext.dpdns.org"
 LABEL = "report-request"
 COLORS = {"green": "通过", "yellow": "存疑", "red": "严重问题"}
 REQUEST = re.compile(r"request_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}")

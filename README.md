@@ -1,6 +1,6 @@
 # You Are The Next
 
-[论文核查站](https://you-are-the-next.vercel.app) · [获取本地 Skill](you-are-the-next.zip) · [武器目录](skills/) · [参与核查](skill/SKILL.md)
+[论文核查站](https://youarethenext.dpdns.org) · [获取本地 Skill](you-are-the-next.zip) · [武器目录](skills/) · [参与核查](skill/SKILL.md)
 
 这个仓库保存公开的论文索引、核查材料与可选工具。网站和本仓独立发布，核查结果须经维护者复核合并后才进入共建统计。颜色仅说明具体版本中可复核的问题程度，不判断作者动机。对结论有异议时请提供原始版本、页码和可重复的计算过程。
 
@@ -20,7 +20,7 @@
 
 ## 提报和跟踪
 
-[从网站发起提报](https://you-are-the-next.vercel.app/) · [查看待核查工单](https://github.com/SlientLake/you-are-the-next/issues?q=is%3Aissue+is%3Aopen+label%3Areport-request) · [操作说明](contracts/public.md)
+[从网站发起提报](https://youarethenext.dpdns.org/) · [查看待核查工单](https://github.com/SlientLake/you-are-the-next/issues?q=is%3Aissue+is%3Aopen+label%3Areport-request) · [操作说明](contracts/public.md)
 
 只需填写姓名和至少一篇论文名称，学校、项目与入选年份均可选填。网站会先查重。新工单到 GitHub 确认发布，也可以通过 Skill 直接提交。核查 PR 合并后，报告汇总与链接会回复到对应 Issue。请通过 GitHub 订阅该讨论。
 

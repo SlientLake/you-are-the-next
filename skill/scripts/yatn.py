@@ -322,7 +322,7 @@ def parser():
             cmd.add_argument(
                 "--base-url",
                 default=os.getenv(
-                    "YATN_BASE_URL", "https://you-are-the-next.vercel.app"
+                    "YATN_BASE_URL", "https://youarethenext.dpdns.org"
                 ),
             )
         if name in ("report", "issues", "claim", "scan"):
