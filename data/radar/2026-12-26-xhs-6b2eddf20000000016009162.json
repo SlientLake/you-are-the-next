@@ -1,0 +1,17 @@
+{
+  "platform": "小红书",
+  "author": "momo",
+  "publishedAt": "2026-12-26",
+  "title": "NeurIPS 2021 论文 IDM 的实验曲线引发讨论",
+  "summary": "发帖人称，有研究者从论文 PDF 提取曲线数据后，发现 Cartpole-Swingup 中两条曲线的前 51 个均值相差 20 分。原帖还比较了阴影区间的上下界，数值和差异原因仍待独立复核。",
+  "points": [
+    "对照 Dreamer 和 Doubled-Dreamer 的均值曲线",
+    "同时比较阴影区间边界"
+  ],
+  "tags": [
+    "论文复核",
+    "学术争议"
+  ],
+  "url": "https://www.xiaohongshu.com/explore/6b2eddf20000000016009162",
+  "id": "xhs-6b2eddf20000000016009162"
+}
